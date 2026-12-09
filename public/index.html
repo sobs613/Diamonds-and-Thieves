@@ -76,6 +76,9 @@ details.hround summary{font:700 15px Cinzel,serif;cursor:pointer;min-height:28px
 #netbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:35;background:var(--sheet);border:1px solid var(--ember);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;max-width:92%;box-shadow:0 4px 18px #0006}
 #netbar .btn{flex:none;min-height:36px;font-size:12px;padding:0 10px}
 input[type=text]{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:16px;padding:0 12px}
+.codechip{position:absolute;left:14px;top:calc(56px + env(safe-area-inset-top));z-index:6;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--pline);background:var(--plate);color:var(--sub);font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
+.codechip b{color:var(--gold);letter-spacing:.12em;font:700 13px Cinzel,serif}
+.resume{border:2px solid var(--ember);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
 </style>
 </head>
 <body>
@@ -429,8 +432,9 @@ class Game{
   }
 
   async run(){
-    if(this.opts.abilities)await this.draft();
+    if(this.opts.abilities&&!this.resumed)await this.draft();
     while(!this.over){
+      if(this.onSave)this.onSave();
       this.round++;
       if(this.alive.length<=1){await this.finish('last');break}
       await this.playRound();
@@ -443,7 +447,7 @@ class Game{
     }
   }
   async finish(why){
-    this.over=true;
+    this.over=true;if(this.onEnd)this.onEnd();
     const c=[...this.alive].sort(why==='coal'?(a,b)=>b.coal-a.coal||b.tro-a.tro:(a,b)=>b.tro-a.tro||b.coal-a.coal);
     await this.ui.gameOver(this,{winner:c[0]||this.players[0],why});
   }
@@ -1049,6 +1053,7 @@ function render(){
   const g=geom(),n=G.n;
   let h=`<div class="rail" style="left:${g.left}px;top:${g.top}px;width:${g.tw}px;height:${g.th}px;border-radius:${g.tw/2}px"><div class="felt" style="border-radius:${g.tw/2-14}px"></div></div>`;
   h+=`<button class="ibtn" style="left:14px" aria-label="Menu" data-act="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`;
+  if(G.online&&Net.code)h+=`<button class="codechip" data-act="code" aria-label="Game code ${Net.code.toUpperCase()}">Code <b>${esc(Net.code.toUpperCase())}</b></button>`;
   h+=`<button class="ibtn" style="right:66px" aria-label="Hand history" data-act="hist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>`;
   h+=`<button class="ibtn" style="right:14px" aria-label="Standings" data-act="stand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8"/></svg></button>`;
   h+=`<div class="pill round"><span style="font:700 14px Cinzel,serif;color:var(--gold)">${G.round?'Round '+G.round:'Draft'}</span><span style="font-size:12px;color:var(--sub)">${G.phase==='play'||G.phase==='side'||G.phase==='result'?`Trick ${G.trickNo+1} of 4`:`Ante ${G.ante||1}`}</span></div>`;
@@ -1124,6 +1129,7 @@ layer.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='menu')return openMenu();
   if(b.dataset.act==='hist')return openHistory();
+  if(b.dataset.act==='code')return openCode();
   if(b.dataset.act==='stand')return openStandings();
   if(b.dataset.ab)return abilityTap(b.dataset.ab);
   if(b.dataset.act==='pot')return openStakes();
@@ -1445,6 +1451,7 @@ function showSetup(){
   const optRow=([k,l,d])=>`<button class="opt ${o[k]?'on':''}" data-o="${k}"><span class="bx">${o[k]?'✓':''}</span><span><b>${l}</b><small>${d}</small></span></button>`;
   const abRow=a=>`<button class="opt ${o.pool.includes(a)?'on':''}" data-p="${a}"><span class="bx">${o.pool.includes(a)?'✓':''}</span><span>${a}</span></button>`;
   sheet(`<h1 class="title">Diamonds<br>&amp; Thieves</h1><p style="text-align:center">A miner's card game · you against bots</p>
+    ${(()=>{const sv=loadSave();return sv?`<button class="tile learnbtn" data-resumeg><span class="num">▶</span><span><b>Resume online game ${esc(sv.code.toUpperCase())}</b><small>Round ${sv.round+1} · your friends can rejoin with the same code</small></span></button>`:''})()}
     <button class="tile learnbtn" data-online><span class="num">⇄</span><span><b>Play online with friends</b><small>Host a game or join one with a code</small></span></button>
     <button class="tile learnbtn" data-learn><span class="num">?</span><span><b>New here? Learn to play</b><small>Short interactive lessons, then a practice game</small></span></button>
     <div class="small" style="text-align:center">Players at the table</div>
@@ -1480,6 +1487,7 @@ function showSetup(){
         if('none' in b.dataset){o.pool=[];sync()}
         if('learn' in b.dataset)openLearn(()=>done({practice:true}));
         if('online' in b.dataset)done({online:true});
+        if('resumeg' in b.dataset)done({resumeg:true});
         if('go' in b.dataset&&!b.disabled){
           el.querySelectorAll('[data-nm]').forEach(x=>names[+x.dataset.nm]=x.value);
           const list=[];for(let i=0;i<hn;i++){let v=(names[i]||'').trim().slice(0,10)||`Player ${i+1}`;while(list.includes(v))v+='+';list.push(v)}
@@ -1490,6 +1498,7 @@ function showSetup(){
       if(speed<1&&speed!==.45)speed=1;
       if(name&&name.practice)return startPractice();
       if(name&&name.online)return onlineMenu();
+      if(name&&name.resumeg)return hostResume(loadSave());
       viewer=null;G=new Game(n,UI,name,o);viewer=G.players[0];render();G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
     });
 }
@@ -1662,7 +1671,7 @@ function netLeave(){
   Net.offs=[];
   if(Net.named)Net.named.leave().catch(()=>{});
   Object.assign(Net,{named:null,role:null,code:null,peers:[],ask:null,show:null,pending:null,toasts:[],lobby:[],conn:new Set(),waitingFor:null,started:false,
-    last:{ask:0,show:0,toast:0},seat:null,mirror:null,ev:{},curAsk:null,cancel:null,hostGone:null,AS:null});
+    last:{ask:0,show:0,toast:0},seat:null,mirror:null,ev:{},curAsk:null,cancel:null,hostGone:null,AS:null,sid:null});
   clearTimeout(Net.pubT);Net.pubT=null;netBar();
 }
 
@@ -1704,7 +1713,7 @@ function publishHost(now){
   Net.pubT=setTimeout(()=>{Net.pubT=null;doPub()},120);
 }
 function doPub(){
-  const o={role:'host',name:Net.name,started:Net.started,lobby:Net.started?null:Net.lobby.map(x=>x.name),
+  const o={role:'host',sid:Net.sid,name:Net.name,started:Net.started,lobby:Net.started?null:Net.lobby.map(x=>x.name),
     seats:Net.started&&G?G.players.filter(p=>p.remote).map(p=>[p.tok,p.i]):null,
     st:Net.started&&G?serState():null,ask:Net.ask,show:Net.show,toasts:Net.toasts};
   let s=JSON.stringify(o);
@@ -1730,8 +1739,8 @@ function serState(){
   }
   return st;
 }
-function serHist(){
-  const r=G.hrec;if(!r)return null;
+function serHist(){return G.hrec?serRec(G.hrec):null}
+function serRec(r){
   return{r:r.round,a:r.ante,tc:serCard(r.turned),tr:r.trump,np:r.players.length,
     t:r.tricks.map(t=>[t.no,t.leader.i,t.done?(t.w?t.w.i:-1):-2,t.trump,t.plays.map(e=>[e.p.i,e.blind?null:serCard(e.card),e.num,e.gone?1:0]),
       t.bets.map(b=>[b.p.i,b.type,b.amt,b.won?1:0,b.delta,b.special?1:0,b.target?b.target.i:-1])]),
@@ -1843,6 +1852,10 @@ function clientPeers(){
   }
   Net.hostGone=null;
   const pr=host.presence;
+  if(pr.sid&&Net.sid!==pr.sid){
+    const had=Net.sid!=null;Net.sid=pr.sid;
+    if(had){Net.last={ask:0,show:0,toast:0};if(Net.cancel)Net.cancel();if(Net.mirror)for(const k of Object.keys(Net.ev))if(k.startsWith(Net.mirror.round+':'))delete Net.ev[k];if(pr.started)toast('The host is back · game resumed')}
+  }
   Net.askSeat=pr.ask?pr.ask.s:null;
   if(!pr.started){netBar();if(Net.onWait)Net.onWait(pr);return}
   if(Net.seat==null){
@@ -1946,6 +1959,56 @@ function netWaiting(){
   const p=s!=null&&s!==(meP()||{}).i?G.players[s]:null;
   return p?`Waiting for ${esc(p.name)}…`:'';
 }
+const SAVEK='dt-host-save';
+function loadSave(){try{const v=JSON.parse(localStorage.getItem(SAVEK)||'null');if(v&&v.code&&Array.isArray(v.P)&&Date.now()-v.t<48*3600e3)return v}catch(e){}return null}
+function clearSave(){try{localStorage.removeItem(SAVEK)}catch(e){}}
+function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?`${m} min ago`:`${Math.round(m/60)} h ago`}
+function hookHost(){G.onSave=saveHost;G.onEnd=clearSave}
+function saveHost(){
+  if(!G||Net.role!=='host'||G.over)return;
+  const v={v:1,t:Date.now(),code:Net.code,name:Net.name,n:G.n,opts:G.opts,round:G.round,dealer:G.dealer,
+    P:G.players.map(p=>({name:p.name,coal:p.coal,tro:p.tro,alive:p.alive,abil:p.abil,cd:p.cd,risk:p.risk,smart:p.smart==null?null:p.smart,you:!!p.you,remote:!!p.remote,tok:p.tok||null})),
+    H:G.hist.filter(r=>r.end).map(r=>({c:serRec(r),pre:r.pre,post:r.post,ev:r.tricks.map(t=>t.ev)}))};
+  try{localStorage.setItem(SAVEK,JSON.stringify(v))}catch(e){v.H=v.H.slice(-3);try{localStorage.setItem(SAVEK,JSON.stringify(v))}catch(e2){}}
+}
+const cardPlain=a=>a?{id:a[0],k:a[1],n:a[2],s:a[3]}:null;
+function recFromCompact(h,P,pre,post,ev){
+  return{round:h.r,ante:h.a,turned:cardPlain(h.tc),trump:h.tr,players:Array(h.np),dealt:new Map(),pre:pre||[],post:post||[],
+    tricks:h.t.map((t,k)=>({no:t[0],leader:P(t[1]),w:t[2]>=0?P(t[2]):null,done:t[2]!==-2,trump:t[3],
+      plays:t[4].map(([i,c,num,gone],j)=>({p:P(i),card:c?cardPlain(c):{id:-300-j,k:'N',n:0,s:0},num,blind:!c,gone:!!gone})),
+      bets:t[5].map(b=>({p:P(b[0]),type:b[1],amt:b[2],won:!!b[3],delta:b[4],special:!!b[5],target:b[6]>=0?P(b[6]):null})),ev:(ev&&ev[k])||[]})),
+    end:h.e?{w:P(h.e[0]),pot:h.e[1],tie:h.e[2]?h.e[2].map(x=>({p:P(x[0]),card:cardPlain(x[1])})):null,early:!!h.e[3],twWin:h.e[4]>=0?P(h.e[4]):null,twGain:h.e[5]}:null};
+}
+async function hostResume(sv){
+  if(!sv)return onlineMenu();
+  connecting();
+  const nr=await openNamed(sv.code);if(!nr)return noRoom();
+  Object.assign(Net,{named:nr,role:'host',code:sv.code,name:sv.name,lobby:[],started:true,sid:Date.now(),seq:Date.now(),tid:Date.now()});
+  viewer=null;
+  G=new Game(sv.n,UI,sv.P.filter(p=>p.you).map(p=>p.name),sv.opts);
+  G.online=true;G.me=0;G.resumed=true;G.round=sv.round;G.dealer=sv.dealer;
+  sv.P.forEach((x,i)=>{const p=G.players[i];if(!p)return;Object.assign(p,{name:x.name,coal:x.coal,tro:x.tro,alive:x.alive,abil:x.abil||[],cd:x.cd||{},risk:x.risk,you:x.you,remote:x.remote,tok:x.tok});if(x.smart!=null)p.smart=x.smart;else delete p.smart});
+  try{G.hist=(sv.H||[]).map(x=>recFromCompact(x.c,i=>G.players[i]||null,x.pre,x.post,x.ev))}catch(e){G.hist=[]}
+  hookHost();
+  sheetWrap.innerHTML='';viewer=G.players[0];seen=new Set();
+  Net.offs.push(nr.onPeers(ch=>{Net.peers=ch.peers;hostPeers()}));
+  render();publishHost(true);
+  toast(`Game ${sv.code.toUpperCase()} resumed · round ${sv.round+1} starts fresh`);
+  G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+}
+function openCode(){
+  if(!G||!Net.code||sheetWrap.innerHTML)return;
+  const c=Net.code.toUpperCase();
+  sheet(`<h2>Game code</h2><div class="code">${esc(c)}</div>
+    <p>Anyone who gets disconnected can come back: open the game, tap <b>Play online with friends</b>, then <b>Rejoin game</b> or enter this code.</p>
+    ${Net.role==='host'?'<p class="small">If <b>your</b> page refreshes, tap <b>Resume online game</b> on the setup screen. The current round restarts from its beginning; everything before it is kept.</p>':''}
+    <div class="row"><button class="btn" data-cp>Copy code</button><button class="btn pri" data-x>Back to table</button></div>`,
+  (el,done)=>el.addEventListener('click',e=>{
+    if(e.target.closest('[data-x]'))done();
+    if(e.target.closest('[data-cp]')){try{navigator.clipboard.writeText(c).then(()=>toast('Code copied'),()=>toast('Code: '+c))}catch(x){toast('Code: '+c)}}
+  }),{plain:true});
+}
+
 // ---- status bar ----
 function netBar(){
   let el=document.getElementById('netbar');
@@ -1971,6 +2034,7 @@ setInterval(()=>{if(Net.role)netBar()},2000);
 function onlineMenu(){
   let nm='You';try{const j=JSON.parse(localStorage.getItem('dt-names')||'null');if(j&&j[0])nm=j[0]}catch(e){}
   let last=null;try{last=localStorage.getItem('dt-lastcode')}catch(e){}
+  const sv=loadSave();if(sv&&last===sv.code)last=null;
   sheet(`<h2>Play online</h2>
     <p>You host the game, and friends join from their own phone or computer with a 4-letter code. Your device runs the table, so keep this page open until the game ends.</p>
     <p class="small">${window.DT_STANDALONE?'Friends just open this same website link, tap Play online, and enter your code.':'Everyone needs to be signed in to Claude and able to open this game page, so share it with your friends first.'}</p>
@@ -1978,6 +2042,7 @@ function onlineMenu(){
     <div class="row"><button class="btn pri" data-host>Host a game</button></div>
     <div class="small" style="text-align:center">or join a friend's game</div>
     <div class="row"><input type="text" id="ocode" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="none" style="text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:800;flex:1"><button class="btn" data-join>Join</button></div>
+    ${sv?`<div class="resume"><b>Your hosted game ${esc(sv.code.toUpperCase())}</b><span class="small">Round ${sv.round+1} · saved ${ago(sv.t)}</span><div class="row"><button class="btn" data-discard>Discard</button><button class="btn pri" data-resume>Resume game</button></div></div>`:''}
     ${last?`<div class="row"><button class="btn" data-rejoin>Rejoin game ${esc(last.toUpperCase())}</button></div>`:''}
     <p class="small" id="oerr" style="color:#D9534F;text-align:center"></p>
     <div class="row"><button class="btn" data-back>Back</button></div>`,
@@ -1986,6 +2051,8 @@ function onlineMenu(){
     const name=cleanName(el.querySelector('#onm').value)||'Player';
     try{const j=JSON.parse(localStorage.getItem('dt-names')||'[]');j[0]=name;localStorage.setItem('dt-names',JSON.stringify(j))}catch(x){}
     if('back' in b.dataset)done({back:true});
+    if('discard' in b.dataset){clearSave();done({again:true})}
+    if('resume' in b.dataset)done({resume:true});
     if('host' in b.dataset)done({host:true,name});
     const code=('rejoin' in b.dataset?last:el.querySelector('#ocode').value).trim().toLowerCase();
     if('join' in b.dataset||'rejoin' in b.dataset){if(!/^[a-z0-9]{4}$/.test(code)){el.querySelector('#oerr').textContent='Enter the 4-letter code from your host.';return}done({join:true,name,code})}
@@ -1993,6 +2060,8 @@ function onlineMenu(){
     if(r.back)return showSetup();
     if(r.host)return hostLobby(r.name);
     if(r.join)return joinLobby(r.name,r.code);
+    if(r.again)return onlineMenu();
+    if(r.resume)return hostResume(loadSave());
   });
 }
 function connecting(){sheet(`<h2>Connecting…</h2><p>Opening the game room.</p><div class="row"><button class="btn" data-x>Cancel</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-x]')){netLeave();done();showSetup()}}),{plain:true})}
@@ -2008,7 +2077,7 @@ async function hostLobby(name){
   connecting();
   const code=genCode();
   const nr=await openNamed(code);if(!nr)return noRoom();
-  Object.assign(Net,{named:nr,role:'host',code,name,lobby:[],started:false});
+  Object.assign(Net,{named:nr,role:'host',code,name,lobby:[],started:false,sid:Date.now(),seq:Date.now(),tid:Date.now()});
   Net.offs.push(nr.onPeers(ch=>{Net.peers=ch.peers;hostPeers()}));
   publishHost(true);
   const o=loadOpts();let n=4;
@@ -2037,6 +2106,7 @@ async function hostLobby(name){
     for(const f of Net.lobby){let v=f.name||'Friend';while(names.includes(v))v+='+';names.push(v)}
     viewer=null;G=new Game(n,UI,names,o);G.online=true;G.me=0;
     Net.lobby.forEach((f,k)=>{const p=G.players[k+1];p.remote=true;p.tok=f.tok});
+    hookHost();saveHost();
     Net.started=true;viewer=G.players[0];hostPeers();render();publishHost(true);
     G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
   });
