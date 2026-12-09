@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#1C1712">
 <script src="room-ws.js"></script>
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +77,11 @@ details.hround summary{font:700 15px Cinzel,serif;cursor:pointer;min-height:28px
 #netbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:35;background:var(--sheet);border:1px solid var(--ember);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;max-width:92%;box-shadow:0 4px 18px #0006}
 #netbar .btn{flex:none;min-height:36px;font-size:12px;padding:0 10px}
 input[type=text]{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:16px;padding:0 12px}
+.ibtn#fixbtn{left:66px;z-index:12}
+#fixbtn[hidden]{display:none}
+.fixbox{position:absolute;inset:0;z-index:50;background:#0008;display:flex;align-items:center;justify-content:center;padding:18px}
+.fixbox .fx{background:var(--sheet);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;border-top:6px solid #5A3820}
+.fixbox h2{margin:0}
 .codechip{position:absolute;left:14px;top:calc(56px + env(safe-area-inset-top));z-index:6;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--pline);background:var(--plate);color:var(--sub);font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px}
 .codechip b{color:var(--gold);letter-spacing:.12em;font:700 13px Cinzel,serif}
 .resume{border:2px solid var(--ember);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -324,7 +330,7 @@ class Game{
   get multi(){return !this.online&&this.players.filter(p=>p.you).length>1}
   nm(p){return p.you&&!this.multi&&!this.online?'You':p.name}
   nmL(p){return p.you&&!this.multi&&!this.online?'you':p.name}
-  async askH(p,f){this.actor=p;return f()}
+  async askH(p,f){const prev=this.actor;this.actor=p;try{return await f()}finally{this.actor=prev}}
   pay(p,amt){
     let melted=0;
     while(p.coal<amt&&p.tro>0){p.tro--;p.coal+=5;melted++}
@@ -516,8 +522,8 @@ class Game{
     for(const p of [...this.active]){
       const h=p.hand;
       if(p.you){
-        this.actor=p;
         while(true){
+          this.actor=p;
           const opts=[];
           if(this.ready(p,'Prospector')&&this.canReach(p,3)&&this.deck.length>=3)opts.push({label:'Prospector · 3 coal',v:'Prospector'});
           if(this.ready(p,'New Seam')&&this.canReach(p,4)&&this.deck.length)opts.push({label:'New Seam · 4 coal',v:'New Seam'});
@@ -592,6 +598,9 @@ class Game{
   }
 
   async cycle(opener,openAmt){
+    const prevActor=this.actor;try{return await this.cycle_(opener,openAmt)}finally{this.actor=prevActor}
+  }
+  async cycle_(opener,openAmt){
     const ui=this.ui;let level=0,raises=0,first=true,lastRaiser=null;const put=new Map();
     let queue=opener?[opener]:this.order.filter(p=>this.isActive(p));
     while(queue.length){
@@ -759,8 +768,9 @@ class Game{
       let card=null,deferred=false;
       const midRaise=this.opts.midRaise&&(t===1||t===2);
       if(p.you){
-        this.actor=p;let raised=false;
+        let raised=false;
         while(true){
+          this.actor=p;
           this.ctx={turn:true,leading:this.cur.length===0,t,remaining:this.remaining};
           const canRaise=midRaise&&!this.trickRaised&&!raised;
           const r=await ui.play(this,{canRaise,maxRaise:this.maxRaise(p),legal:this.legal(p)});
@@ -882,8 +892,9 @@ class Game{
     if(this.ready(p,'Company Store')){const q=this.storeTarget(p);if(q&&await this.use(p,'Company Store',[q]))await this.storeEffect(p,q)}
   }
   async humanAfter(p,e){
-    const ui=this.ui;this.actor=p;
+    const ui=this.ui;
     while(true){
+      this.actor=p;
       const opts=[];
       const chis=this.cur.filter(x=>x.card.k==='N'&&!x.blind&&(x.p===p||!this.bulk.has(x.p)));
       if(this.ready(p,'Chisel')&&this.canReach(p,1)&&chis.length)opts.push({label:'Chisel · 1 coal',v:'Chisel'});
@@ -1049,6 +1060,11 @@ function seatPos(g,i,n){
 
 function render(){
   if(histEl)histEl.refresh();
+  let fb=document.getElementById('fixbtn');
+  if(!fb){fb=document.createElement('button');fb.id='fixbtn';fb.className='ibtn';fb.setAttribute('aria-label','Game stuck? Refresh');
+    fb.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+    fb.onclick=()=>openFix();stage.appendChild(fb)}
+  fb.hidden=!G;
   if(!G){layer.innerHTML='';return}
   const g=geom(),n=G.n;
   let h=`<div class="rail" style="left:${g.left}px;top:${g.top}px;width:${g.tw}px;height:${g.th}px;border-radius:${g.tw/2}px"><div class="felt" style="border-radius:${g.tw/2-14}px"></div></div>`;
@@ -1130,6 +1146,7 @@ layer.addEventListener('click',ev=>{
   if(b.dataset.act==='menu')return openMenu();
   if(b.dataset.act==='hist')return openHistory();
   if(b.dataset.act==='code')return openCode();
+  if(b.dataset.act==='fix')return openFix();
   if(b.dataset.act==='stand')return openStandings();
   if(b.dataset.ab)return abilityTap(b.dataset.ab);
   if(b.dataset.act==='pot')return openStakes();
@@ -1452,6 +1469,7 @@ function showSetup(){
   const abRow=a=>`<button class="opt ${o.pool.includes(a)?'on':''}" data-p="${a}"><span class="bx">${o.pool.includes(a)?'✓':''}</span><span>${a}</span></button>`;
   sheet(`<h1 class="title">Diamonds<br>&amp; Thieves</h1><p style="text-align:center">A miner's card game · you against bots</p>
     ${(()=>{const sv=loadSave();return sv?`<button class="tile learnbtn" data-resumeg><span class="num">▶</span><span><b>Resume online game ${esc(sv.code.toUpperCase())}</b><small>Round ${sv.round+1} · your friends can rejoin with the same code</small></span></button>`:''})()}
+    ${(()=>{const sv=loadLocalSave();return sv?`<button class="tile learnbtn" data-resumel><span class="num">▶</span><span><b>Resume your last game</b><small>Round ${sv.round+1} · ${sv.n} players · saved ${ago(sv.t)}</small></span></button>`:''})()}
     <button class="tile learnbtn" data-online><span class="num">⇄</span><span><b>Play online with friends</b><small>Host a game or join one with a code</small></span></button>
     <button class="tile learnbtn" data-learn><span class="num">?</span><span><b>New here? Learn to play</b><small>Short interactive lessons, then a practice game</small></span></button>
     <div class="small" style="text-align:center">Players at the table</div>
@@ -1488,6 +1506,7 @@ function showSetup(){
         if('learn' in b.dataset)openLearn(()=>done({practice:true}));
         if('online' in b.dataset)done({online:true});
         if('resumeg' in b.dataset)done({resumeg:true});
+        if('resumel' in b.dataset)done({resumel:true});
         if('go' in b.dataset&&!b.disabled){
           el.querySelectorAll('[data-nm]').forEach(x=>names[+x.dataset.nm]=x.value);
           const list=[];for(let i=0;i<hn;i++){let v=(names[i]||'').trim().slice(0,10)||`Player ${i+1}`;while(list.includes(v))v+='+';list.push(v)}
@@ -1499,7 +1518,8 @@ function showSetup(){
       if(name&&name.practice)return startPractice();
       if(name&&name.online)return onlineMenu();
       if(name&&name.resumeg)return hostResume(loadSave());
-      viewer=null;G=new Game(n,UI,name,o);viewer=G.players[0];render();G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+      if(name&&name.resumel)return localResume(loadLocalSave());
+      viewer=null;G=new Game(n,UI,name,o);hookHost();saveHost();viewer=G.players[0];render();G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
     });
 }
 // ---------------- Learn to play hub ----------------
@@ -1782,13 +1802,13 @@ function remoteAsk(p,m,a){
   return new Promise(res=>{Net.pending={id,p,m,a,res,t0:Date.now()};netBar();checkAnswers()});
 }
 function hostShow(m,a,local){
-  const id=++Net.seq;Net.show={id,m,a:ser(a)};publishHost(true);
+  const id=++Net.seq;Net.show={id,m,a:ser(a)};Net.skipAcks=false;publishHost(true);
   const acks=new Promise(res=>{
     const t0=Date.now();
     const iv=setInterval(()=>{
       if(!G||!G.online){clearInterval(iv);res();return}
       const pend=G.players.filter(p=>p.remote&&Net.conn.has(p.tok)&&!Net.peers.some(pe=>pe.presence&&pe.presence.tok===p.tok&&pe.presence.ack>=id));
-      if(!pend.length||Date.now()-t0>30000){clearInterval(iv);Net.waitingFor=null;netBar();res()}
+      if(!pend.length||Net.skipAcks||Date.now()-t0>30000){clearInterval(iv);Net.waitingFor=null;netBar();res()}
       else{Net.waitingFor=pend;netBar()}
     },300);
   });
@@ -1963,13 +1983,16 @@ const SAVEK='dt-host-save';
 function loadSave(){try{const v=JSON.parse(localStorage.getItem(SAVEK)||'null');if(v&&v.code&&Array.isArray(v.P)&&Date.now()-v.t<48*3600e3)return v}catch(e){}return null}
 function clearSave(){try{localStorage.removeItem(SAVEK)}catch(e){}}
 function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?`${m} min ago`:`${Math.round(m/60)} h ago`}
-function hookHost(){G.onSave=saveHost;G.onEnd=clearSave}
+const LSAVEK='dt-local-save';
+function loadLocalSave(){try{const v=JSON.parse(localStorage.getItem(LSAVEK)||'null');if(v&&Array.isArray(v.P)&&Date.now()-v.t<48*3600e3)return v}catch(e){}return null}
+function hookHost(){G.onSave=saveHost;G.onEnd=()=>{try{localStorage.removeItem(G.online?SAVEK:LSAVEK)}catch(e){}}}
 function saveHost(){
-  if(!G||Net.role!=='host'||G.over)return;
-  const v={v:1,t:Date.now(),code:Net.code,name:Net.name,n:G.n,opts:G.opts,round:G.round,dealer:G.dealer,
+  if(!G||G.over||G.practice||(G.online&&Net.role!=='host'))return;
+  const key=G.online?SAVEK:LSAVEK;
+  const v={v:1,t:Date.now(),code:G.online?Net.code:null,name:Net.name,n:G.n,opts:G.opts,round:G.round,dealer:G.dealer,
     P:G.players.map(p=>({name:p.name,coal:p.coal,tro:p.tro,alive:p.alive,abil:p.abil,cd:p.cd,risk:p.risk,smart:p.smart==null?null:p.smart,you:!!p.you,remote:!!p.remote,tok:p.tok||null})),
     H:G.hist.filter(r=>r.end).map(r=>({c:serRec(r),pre:r.pre,post:r.post,ev:r.tricks.map(t=>t.ev)}))};
-  try{localStorage.setItem(SAVEK,JSON.stringify(v))}catch(e){v.H=v.H.slice(-3);try{localStorage.setItem(SAVEK,JSON.stringify(v))}catch(e2){}}
+  try{localStorage.setItem(key,JSON.stringify(v))}catch(e){v.H=v.H.slice(-3);try{localStorage.setItem(key,JSON.stringify(v))}catch(e2){}}
 }
 const cardPlain=a=>a?{id:a[0],k:a[1],n:a[2],s:a[3]}:null;
 function recFromCompact(h,P,pre,post,ev){
@@ -1984,17 +2007,27 @@ async function hostResume(sv){
   connecting();
   const nr=await openNamed(sv.code);if(!nr)return noRoom();
   Object.assign(Net,{named:nr,role:'host',code:sv.code,name:sv.name,lobby:[],started:true,sid:Date.now(),seq:Date.now(),tid:Date.now()});
-  viewer=null;
-  G=new Game(sv.n,UI,sv.P.filter(p=>p.you).map(p=>p.name),sv.opts);
-  G.online=true;G.me=0;G.resumed=true;G.round=sv.round;G.dealer=sv.dealer;
-  sv.P.forEach((x,i)=>{const p=G.players[i];if(!p)return;Object.assign(p,{name:x.name,coal:x.coal,tro:x.tro,alive:x.alive,abil:x.abil||[],cd:x.cd||{},risk:x.risk,you:x.you,remote:x.remote,tok:x.tok});if(x.smart!=null)p.smart=x.smart;else delete p.smart});
-  try{G.hist=(sv.H||[]).map(x=>recFromCompact(x.c,i=>G.players[i]||null,x.pre,x.post,x.ev))}catch(e){G.hist=[]}
-  hookHost();
-  sheetWrap.innerHTML='';viewer=G.players[0];seen=new Set();
+  rebuildGame(sv,true);
   Net.offs.push(nr.onPeers(ch=>{Net.peers=ch.peers;hostPeers()}));
   render();publishHost(true);
   toast(`Game ${sv.code.toUpperCase()} resumed · round ${sv.round+1} starts fresh`);
   G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+}
+function localResume(sv){
+  if(!sv)return showSetup();
+  sheetWrap.innerHTML='';rebuildGame(sv,false);render();
+  toast(`Game resumed · round ${sv.round+1} starts fresh`);
+  G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+}
+function rebuildGame(sv,online){
+  viewer=null;
+  G=new Game(sv.n,UI,sv.P.filter(p=>p.you).map(p=>p.name),sv.opts);
+  if(online){G.online=true;G.me=0}
+  G.resumed=true;G.round=sv.round;G.dealer=sv.dealer;
+  sv.P.forEach((x,i)=>{const p=G.players[i];if(!p)return;Object.assign(p,{name:x.name,coal:x.coal,tro:x.tro,alive:x.alive,abil:x.abil||[],cd:x.cd||{},risk:x.risk,you:x.you,remote:x.remote,tok:x.tok});if(x.smart!=null)p.smart=x.smart;else delete p.smart});
+  try{G.hist=(sv.H||[]).map(x=>recFromCompact(x.c,i=>G.players[i]||null,x.pre,x.post,x.ev))}catch(e){G.hist=[]}
+  hookHost();
+  sheetWrap.innerHTML='';viewer=G.players.find(p=>p.you&&p.alive)||G.players[0];seen=new Set();
 }
 function openCode(){
   if(!G||!Net.code||sheetWrap.innerHTML)return;
@@ -2007,6 +2040,51 @@ function openCode(){
     if(e.target.closest('[data-x]'))done();
     if(e.target.closest('[data-cp]')){try{navigator.clipboard.writeText(c).then(()=>toast('Code copied'),()=>toast('Code: '+c))}catch(x){toast('Code: '+c)}}
   }),{plain:true});
+}
+
+function softRefresh(){
+  if(G&&G.online&&Net.role==='client'){
+    document.querySelectorAll('.res,.tb').forEach(e=>e.remove());
+    if(Net.cancel)Net.cancel();
+    sheetWrap.innerHTML='';playResolve=null;sel=null;
+    Net.last={ask:0,show:0,toast:Net.last.toast};Net.curAsk=null;Net.queue=Promise.resolve();
+    clientPeers();
+  }else if(G&&G.online&&Net.role==='host'){
+    if(Net.pending&&Net.ask){const id=++Net.seq;Net.pending.id=id;Net.ask={...Net.ask,id}}
+    Net.skipAcks=true;Net.waitingFor=null;netBar();
+    publishHost(true);
+  }
+  render();toast('Refreshed');
+}
+function openFix(){
+  if(!G||document.querySelector('.fixbox'))return;
+  const online=G.online,host=online&&Net.role==='host',client=online&&Net.role==='client';
+  const canRound=!G.practice&&(client||(host?!!loadSave():!!loadLocalSave()));
+  const el=document.createElement('div');el.className='fixbox';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Game stuck?');
+  el.innerHTML=`<div class="fx"><h2>Game stuck?</h2>
+    <button class="opt" data-soft><span class="bx">↻</span><span><b>Refresh</b><small>${client?'Re-syncs with the host and re-opens your decision.':host?'Re-sends the current decision to your friends and stops waiting on anyone.':'Redraws the table.'} Nothing is lost.</small></span></button>
+    ${canRound?`<button class="opt" data-hard><span class="bx">⟲</span><span><b>${client?'Reload and rejoin':'Restart this round'}</b><small>${client?'Reloads the page and rejoins the game with the same code.':'Reloads and replays this round from its start. Coal, Trophies and abilities from earlier rounds are kept.'+(host?' Friends reconnect by themselves.':'')}</small></span></button>`:''}
+    <div class="row"><button class="btn" data-x>Cancel</button></div></div>`;
+  stage.appendChild(el);
+  const close=()=>el.remove();
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b&&e.target===el)return close();if(!b)return;
+    if('x' in b.dataset)close();
+    if('soft' in b.dataset){close();softRefresh()}
+    if('hard' in b.dataset){
+      try{localStorage.setItem('dt-auto',JSON.stringify(client?{k:'join',code:Net.code,name:Net.name}:{k:host?'host':'local'}))}catch(x){}
+      location.reload();
+    }
+  });
+  el.querySelector('[data-soft]').focus();
+}
+function autoStart(){
+  let a=null;try{a=JSON.parse(localStorage.getItem('dt-auto')||'null');localStorage.removeItem('dt-auto')}catch(e){}
+  if(!a)return false;
+  if(a.k==='join'&&a.code){joinLobby(a.name||'Player',a.code);return true}
+  if(a.k==='host'&&loadSave()){hostResume(loadSave());return true}
+  if(a.k==='local'&&loadLocalSave()){localResume(loadLocalSave());return true}
+  return false;
 }
 
 // ---- status bar ----
@@ -2143,7 +2221,7 @@ function startPractice(){
 }
 window.__dt={get G(){return G},get Net(){return Net},setSpeed(v){speed=v}};
 let pr=null;try{pr=localStorage.getItem('dt-practice');localStorage.removeItem('dt-practice')}catch(e){}
-if(pr)startPractice();else showSetup();
+if(pr)startPractice();else if(!autoStart())showSetup();
 }
 </script>
 </body>
