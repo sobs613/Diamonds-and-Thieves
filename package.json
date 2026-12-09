@@ -1,0 +1,9 @@
+{
+  "name": "diamonds-and-thieves",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Diamonds & Thieves card game with online play",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
