@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diamonds & Thieves</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231C1712'/%3E%3Cpolygon points='14,38 32,18 68,18 86,38 50,86' fill='none' stroke='%23E8B84A' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1C1712">
+<script src="room-ws.js"></script>
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, lamplit card room; playful but tidy.
+   IDEA: a real felt card table with a wooden rail, seen from your seat.
+   PICTURE: the table itself — seats on the rail, cards tossed onto felt.
+   COLOUR/TYPE: walnut rail, deep green felt, gold + ember accents; Cinzel numerals, Inter UI.
+   LAYOUT: one phone screen, absolute-positioned around an oval table. */
+:root{color-scheme:dark;--room:#0F0C0A;--glow:#2A1E14;--plate:#14110FE8;--pline:#4A3A2A;--sheet:#1C1815;--ink:#F2EEE7;--sub:#C9C0B2;--gold:#E8B84A;--ongold:#1A1917;--ember:#E07A3A;--line:#4A4440;--felt1:#23704B;--felt2:#11402A;--cbg:#1A1917;--off:#3A3835;--pt:#E4E8EE;--au:#E8B84A;--ag:#AEB6BF;--br:#D08A57}
+:root[data-theme=light]{color-scheme:light;--room:#E2DCD0;--glow:#F4EFE6;--plate:#F7F4EEF2;--pline:#CFC6B6;--sheet:#F7F4EE;--ink:#1F1D1A;--sub:#5B554C;--gold:#8A5F00;--ongold:#FFF8F1;--ember:#B4501A;--line:#CFC6B6;--felt1:#2E8A5C;--felt2:#1B5E3E;--cbg:#F7F4EE;--off:#DDD6C9;--pt:#3D4756;--au:#8A5F00;--ag:#5F666E;--br:#8B4A1F}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--room);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.learn{position:absolute;inset:0;z-index:40;background:var(--sheet);overflow:auto;animation:up .25s ease-out}
+.lwrap{max-width:520px;margin:0 auto;padding:16px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;min-height:100%}
+.lhead{display:flex;align-items:center;gap:10px}.lhead h2{margin:0;font:700 22px Cinzel,serif}
+.lback{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:20px;flex:none}
+.lbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lbar i{display:block;height:100%;background:var(--ember)}
+.tiles{display:flex;flex-direction:column;gap:8px}
+.tile{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:transparent;text-align:left;width:100%}
+.tile b{display:block;font-size:16px}.tile small{display:block;font-size:12px;opacity:.75}
+.tile .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ember);color:var(--ember);font-weight:800;flex:none}
+.tile.done .num{background:var(--ember);color:var(--sheet)}
+.tile.prac{border:2px solid var(--ember)}
+.learnbtn{border:2px solid var(--ember)}
+.dots2{display:flex;gap:6px}.dots2 i{flex:1;height:4px;border-radius:2px;background:var(--line)}.dots2 i.on{background:var(--ember)}
+.lbody{display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45}.lbody p,.lbody ul,.lbody ol{margin:0}.lbody li{margin:4px 0}
+.lrow{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.lrow.pick button{background:transparent;border:3px solid transparent;border-radius:14px;padding:4px}
+.lrow.pick button.right,.btn.right{border-color:#3FAE6A!important;box-shadow:0 0 0 2px #3FAE6A}
+.lrow.pick button.wrong,.btn.wrong{border-color:#D9534F!important;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.row.col{flex-direction:column}.row.col .btn{width:100%}
+.qp{font-weight:700;font-size:17px}.fb{min-height:44px}.fb .up{color:#3FAE6A}.fb .dn{color:#D9534F}
+.lnav{margin-top:auto}
+.arrow{font-size:26px}.tbig{font:700 26px Cinzel,serif;text-align:center;color:var(--ember)}.tbig small{font:500 12px system-ui}
+.calc{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.big-out{text-align:center;font-weight:800;font-size:17px;color:var(--ember)}
+.abscroll{display:flex;flex-direction:column;gap:8px}
+.tip{font-size:13px;opacity:.85}
+.hist{z-index:45}
+.shbtns{display:flex;gap:6px}
+.hround{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.hround h3{margin:0;font:700 17px Cinzel,serif;color:var(--gold)}
+details.hround{display:block}details.hround>*+*{margin-top:10px}
+details.hround summary{font:700 15px Cinzel,serif;cursor:pointer;min-height:28px}
+.hmeta{display:flex;align-items:center;gap:10px;font-size:14px}.hmeta small{opacity:.7}
+.htrick{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.htrick.live{border:2px solid var(--ember);border-radius:12px;padding:10px}
+.hth{display:flex;justify-content:space-between;gap:8px;font-size:13px}.hth .up{color:#3FAE6A}.hth .now{color:var(--ember)}
+.hplays,.hdeal{display:flex;gap:8px;flex-wrap:wrap}
+.hp{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;max-width:56px;text-align:center}
+.hp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:56px}
+.hp em{font-style:normal;font-weight:800;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.hp.win em{color:#3FAE6A}.hp.win .card{box-shadow:0 0 0 2px #3FAE6A}
+.hp.gone{opacity:.45}.hp.gone em{color:#D9534F}
+.hev{margin:0;padding-left:18px;font-size:13px;opacity:.9}.hev li{margin:2px 0}.hev .up{color:#3FAE6A}.hev .dn{color:#D9534F}
+.seen{display:flex;gap:8px}.seen div{flex:1;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center}.seen b{font:700 20px Cinzel,serif}.seen small{display:block;font-size:11px;opacity:.75}
+.hend{font-size:14px}
+.code{font:800 46px Cinzel,serif;letter-spacing:.18em;text-align:center;color:var(--gold);padding:6px 0;border:2px dashed var(--line);border-radius:16px}
+.lob{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+#netbar{position:absolute;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top));z-index:35;background:var(--sheet);border:1px solid var(--ember);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;max-width:92%;box-shadow:0 4px 18px #0006}
+#netbar .btn{flex:none;min-height:36px;font-size:12px;padding:0 10px}
+input[type=text]{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:16px;padding:0 12px}
+</style>
+</head>
+<body>
+<style>
+#stage{position:relative;margin:0 auto;width:100%;max-width:520px;height:100dvh;min-height:620px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,var(--glow),var(--room) 70%);padding-top:env(safe-area-inset-top)}
+.rail{position:absolute;background:linear-gradient(135deg,#7A4E2C,#5A3820 50%,#3E2614);border:2px solid #24160B;box-shadow:0 10px 30px #00000088,inset 0 0 0 4px #B07A4A55}
+.felt{position:absolute;inset:14px;background:radial-gradient(ellipse at 50% 45%,var(--felt1),var(--felt2) 75%);border:2px solid #1A0F07;box-shadow:inset 0 0 40px #00000066}
+.felt::after{content:"";position:absolute;inset:18px;border:1.2px dashed #F2E6C02e;border-radius:inherit}
+.pill{position:absolute;display:flex;align-items:center;gap:8px;white-space:nowrap;border-radius:999px;background:var(--plate);border:1px solid var(--pline);padding:0 14px;height:36px}
+.round{left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top))}
+.ibtn{position:absolute;top:calc(6px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:1px solid var(--pline);background:var(--plate);display:flex;align-items:center;justify-content:center;padding:0}
+#toast{position:absolute;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;max-width:92%;padding:6px 14px;border-radius:999px;background:#000000b3;color:#F2EEE7;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+</style>
+<div id="stage">
+  <div id="layer"></div>
+  <div id="toast" style="opacity:0"></div>
+  <div id="sheetWrap"></div>
+</div>
+
+<style>
+.seat{position:absolute;width:74px;margin-left:-37px;margin-top:-25px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:opacity .3s}
+.av{position:relative;width:50px;height:50px;border-radius:50%;background:light-dark(#EDE6DA,#2A2420);border:3px solid var(--pline);display:flex;align-items:center;justify-content:center;font:700 20px Cinzel,serif;box-shadow:0 4px 10px #00000066}
+.av.turn{border-color:#F2C35A;box-shadow:0 0 0 3px #F2C35A55,0 0 18px #F2C35A}
+.av.win{border-color:var(--gold)}
+.tro{position:absolute;right:-7px;top:-5px;width:21px;height:21px;border-radius:50%;background:#E8B84A;border:1.5px solid #8A5F00;color:#1A1917;font:700 10px Inter;display:flex;align-items:center;justify-content:center}
+.dlr{position:absolute;left:-7px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:#F2EEE7;border:1.5px solid #1A1917;color:#1A1917;font:700 9px Inter;display:flex;align-items:center;justify-content:center}
+.plate{display:flex;gap:5px;align-items:center;white-space:nowrap;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--plate);border:1px solid var(--pline)}
+.plate b{font-weight:700}.plate span{color:var(--sub)}
+.dots{display:flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:#00000055;border:1px solid #F2E6C033}.dots i.on{background:#F2C35A;border-color:#8A5F00}
+.med{position:absolute;width:54px;height:54px;border-radius:50%;padding:0;border:2px solid var(--line);background:var(--plate);display:flex;align-items:center;justify-content:center;font:700 15px Cinzel,serif;color:var(--sub)}
+.med.ready{border-color:var(--ember);color:var(--ember);box-shadow:0 0 12px color-mix(in srgb,var(--ember) 40%,transparent)}
+.med.go{background:var(--ember);color:#1A1917;animation:pulse 1.6s ease-in-out infinite}
+.med.passive{border-color:var(--gold);color:var(--gold)}
+.med .cdn{position:absolute;inset:0;border-radius:50%;background:#000000a0;color:#F2EEE7;display:flex;align-items:center;justify-content:center;font:700 18px Cinzel,serif}
+.mlab{position:absolute;width:76px;text-align:center;font-size:9px;font-weight:600;color:var(--sub);line-height:1.1}
+.back{--w:60px;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.12);background:#161514;border:1px solid #E8B84A66;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #00000080}
+.nb{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:var(--ember);color:#1A1917;font:700 12px Inter;display:flex;align-items:center;justify-content:center}
+.opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;text-align:left;width:100%}
+.opt .bx{width:22px;height:22px;border-radius:6px;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.opt.on .bx{background:var(--gold);border-color:var(--gold);color:var(--ongold)}
+.opt small{display:block;color:var(--sub);font-size:12px;font-weight:400}
+.abgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.abgrid .opt{min-height:40px;font-size:13px;padding:4px 8px;gap:8px}
+.dcard{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:14px;border:1px solid var(--line);background:transparent;text-align:left;width:100%}
+.dcard.on{border:2px solid var(--ember);background:color-mix(in srgb,var(--ember) 10%,transparent)}
+.dcard b{font:700 17px Cinzel,serif}.dcard .meta{font-size:12px;color:var(--ember);font-weight:700}.dcard p{font-size:13px}
+.col{flex-direction:column}.col .btn{flex:none;width:100%}
+.pcards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pcards button{padding:0;border:0;background:none;border-radius:10px;transition:transform .15s}
+.pcards button.on{transform:translateY(-8px)}.pcards button.on .card{box-shadow:0 0 0 3px var(--ember),0 10px 18px #00000080}
+.lead{position:absolute;right:-9px;bottom:-5px;height:18px;padding:0 6px;border-radius:999px;background:#F2C35A;border:1.5px solid #8A5F00;color:#1A1917;font:700 9px Inter;display:flex;align-items:center;gap:2px;letter-spacing:.04em;box-shadow:0 0 10px #F2C35A99}
+.tag{font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--ember);color:#1A1917}
+.seat.out{opacity:.45}
+</style>
+
+<style>
+.card{--w:60px;position:relative;width:var(--w);height:calc(var(--w)*1.4);border-radius:calc(var(--w)*.12);background:var(--cbg);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);font-family:Cinzel,serif;color:var(--c);box-shadow:0 4px 10px #00000080;flex:none}
+.card .cn{position:absolute;top:calc(var(--w)*.07);left:calc(var(--w)*.09);font-size:calc(var(--w)*.17);font-weight:700;line-height:1}
+.card .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.card .big{font-size:calc(var(--w)*.42);font-weight:700;line-height:1}
+.card .bars{position:absolute;left:0;right:0;bottom:7px;display:flex;justify-content:center;gap:2px}
+.card .bars i{width:calc(var(--w)*.09);height:3px;border-radius:2px;background:var(--off)}.card .bars i.on{background:var(--c)}
+.card.trump{box-shadow:0 0 0 2px var(--c),0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.card.lead{box-shadow:0 0 0 3px #F2C35A,0 0 22px #F2C35A}
+.card.sel{box-shadow:0 0 0 3px var(--ember),0 12px 20px #00000080}
+.s0{--c:var(--br)}.s1{--c:var(--ag)}.s2{--c:var(--au)}.s3{--c:var(--pt)}
+.tc{position:absolute;margin-left:-30px;margin-top:-42px;transition:transform .2s}
+.fresh{animation:drop .35s ease-out}
+@keyframes drop{from{opacity:0;translate:0 -30px;scale:1.15}to{opacity:1;translate:0 0;scale:1}}
+.slot{position:absolute;width:60px;height:84px;margin-left:-30px;margin-top:-42px;border-radius:8px;border:2px dashed #F2C35A;box-shadow:0 0 18px #F2C35A55;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;font-weight:700;color:#F2C35A}
+</style>
+
+<style>
+.hand{position:absolute;left:0;right:0;height:130px}
+.hc{position:absolute;bottom:0;padding:0;border:0;background:none;transition:transform .15s}
+.hc[disabled]{cursor:default}
+.chip{position:absolute;width:54px;height:54px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,var(--ember) 0 58%,#F2EEE7 58% 62%,#C4602A 62%);box-shadow:0 3px 0 #7A3712,0 6px 12px #00000066;font:700 17px Cinzel,serif;color:#1A1917}
+.chip[disabled]{filter:grayscale(1) brightness(.6);box-shadow:none;cursor:default}
+.clab{position:absolute;width:70px;text-align:center;font-size:10px;font-weight:600;color:var(--sub)}
+.prompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));padding:7px 16px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;background:var(--plate);border:1px solid var(--pline);color:var(--sub)}
+.prompt.go{background:var(--gold);color:var(--ongold);border-color:var(--gold)}
+.mine{position:absolute;left:50%;transform:translateX(-50%);height:32px;padding:0 14px;border-radius:999px;background:var(--plate);border:1.5px solid var(--gold);display:flex;gap:10px;align-items:center;white-space:nowrap;font-size:12px}
+.mine b{color:var(--gold)}
+.ctr{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+.dark{padding:3px 10px;border-radius:999px;background:#00000059;font-size:11px;font-weight:700;color:#F2C35A;white-space:nowrap}
+.pot{display:flex;align-items:center;gap:8px}
+.coin{width:34px;height:34px;border-radius:50%;background:#E8B84A;border:2px solid #8A5F00;display:flex;align-items:center;justify-content:center;font:700 13px Cinzel,serif;color:#1A1917}
+</style>
+
+<style>
+.scrim{position:absolute;inset:0;background:#000000a6;z-index:10;display:flex;align-items:flex-end;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-height:88%;overflow:auto;background:var(--sheet);border-top:6px solid #5A3820;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px)}}
+.sheet h2{margin:0;font:700 22px/1.15 Cinzel,serif}
+.sheet p{margin:0;color:var(--sub);font-size:14px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;font-weight:700;font-size:15px;padding:0 14px}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--ongold)}
+.btn.emb{border-color:var(--ember);color:var(--ember)}
+.btn.on{background:var(--ember);border-color:var(--ember);color:#1A1917}
+.btn[disabled]{opacity:.4;cursor:default}
+.step{display:flex;align-items:center;gap:14px;justify-content:center}
+.step b{font:700 30px Cinzel,serif;min-width:44px;text-align:center}
+.step button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:22px;font-weight:700}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td{padding:7px 4px;border-bottom:1px solid var(--line)}.tbl td.n{text-align:right;font-variant-numeric:tabular-nums}.tbl tr.me td{color:var(--gold);font-weight:700}
+.cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cards figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.flip{animation:flip .5s ease-out both}
+.sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 -2px}
+.grab{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.mini{display:flex;flex-direction:column;gap:6px}
+.mini .lab{font-size:12px;color:var(--sub)}.mini .lab b{color:var(--gold)}
+.mini .cards{justify-content:flex-start;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.tb{position:absolute;inset:0;z-index:25;background:radial-gradient(ellipse at 50% 45%,#1E3A2A,#0B0A09 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#F2EEE7;animation:fade .3s}
+.tb h2{margin:0;font:700 30px/1.1 Cinzel,serif;color:#E8B84A;letter-spacing:.04em}
+.tb .sub{color:#C9C0B2;font-size:14px;margin:0}
+.tb .row2{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.tb figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:14px;transition:opacity .6s,transform .6s}
+.fc{width:86px;height:120px;perspective:700px}
+.fc .in{position:relative;width:100%;height:100%;transition:transform 1s cubic-bezier(.3,.1,.2,1);transform-style:preserve-3d}
+.fc.flip .in{transform:rotateY(180deg)}
+.fc .f,.fc .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fc .f{transform:rotateY(180deg)}
+.fc.wob .in{animation:wob .5s ease-in-out}
+@keyframes wob{25%{transform:rotate(-4deg) scale(1.04)}75%{transform:rotate(4deg) scale(1.04)}}
+.tb figure.lose{opacity:.35;transform:scale(.92)}
+.tb figure.won{transform:scale(1.12)}.tb figure.won .card{box-shadow:0 0 0 3px #F2C35A,0 0 34px #F2C35A}
+.ann{display:flex;flex-direction:column;gap:6px;animation:ann .6s cubic-bezier(.2,1.5,.4,1) both}
+.ann b{font:700 28px/1.15 Cinzel,serif;color:#F2C35A}.ann span{color:#C9C0B2;font-size:15px}
+@keyframes ann{from{opacity:0;transform:scale(.6)}}
+.tb .skip{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #4A3A2A;background:#00000066;color:#C9C0B2;font-weight:700}
+.handoff{position:absolute;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 40%,#2A1E14,#0F0C0A 70%);display:flex;align-items:center;justify-content:center;padding:24px;animation:fade .2s}
+.handoff .hbox{max-width:340px;text-align:center;display:flex;flex-direction:column;gap:14px;color:#F2EEE7}
+.handoff h2{margin:0;font:700 26px/1.15 Cinzel,serif;color:#E8B84A}.handoff p{margin:0;color:#C9C0B2}
+.res{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:20px;background:#00000066;animation:fade .2s}
+.res .box{width:100%;max-width:340px;background:var(--sheet);border:2px solid #5A3820;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 40px #000000aa;animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.res h3{margin:0;font:700 20px/1.2 Cinzel,serif;text-align:center}
+.res .win{display:flex;align-items:center;justify-content:center;gap:12px}
+.res ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.res li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:14px}
+.res li.me{outline:1.5px solid var(--gold)}
+.res li .d{margin-left:auto;font:700 15px Inter;font-variant-numeric:tabular-nums}
+.up{color:#4CC38A}.dn{color:#F06A5A}
+:root[data-theme=light] .up{color:#1E7A4C}:root[data-theme=light] .dn{color:#B3261E}
+.res li .ic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.res li .ic.up{background:#4CC38A26}.res li .ic.dn{background:#F06A5A26}
+.float{position:absolute;z-index:12;transform:translateX(-50%);font:700 22px Cinzel,serif;pointer-events:none;text-shadow:0 2px 6px #000000cc;animation:floatup 1.6s ease-out forwards}
+@keyframes floatup{0%{opacity:0;translate:0 10px}15%{opacity:1;translate:0 0}100%{opacity:0;translate:0 -60px}}
+.scrim.col{background:transparent;pointer-events:none}.scrim.col .sheet{display:none}
+.reopen{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:11;pointer-events:auto;min-height:48px;padding:0 20px;border-radius:999px;border:0;background:var(--gold);color:var(--ongold);font-weight:700;font-size:14px;box-shadow:0 6px 18px #00000080;white-space:nowrap;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 30%,transparent),0 6px 18px #00000080}}
+@keyframes flip{from{transform:rotateY(90deg)}}
+.title{font:700 clamp(34px,10vw,46px)/1.05 Cinzel,serif;text-align:center;color:var(--gold);margin:0}
+details{font-size:14px;color:var(--sub)}summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
+details li{margin:4px 0}
+input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 14px}
+.small{font-size:12px;color:var(--sub)}
+</style>
+
+<script id="engine">
+{
+const SUIT = ['Bronze','Silver','Gold','Platinum'];
+const ANTES = [[4,1],[8,2],[12,3],[99,4]];
+const target = n => n <= 4 ? 10 : n <= 6 ? 9 : n <= 8 ? 8 : 7;
+const coalTarget = n => 14 * n;
+const sbMult = n => n <= 4 ? 0.5 : n <= 7 ? 1 : 1.5;
+const sbPay = (type,amt,n) => Math.ceil(amt * (type==='H' ? n/3 : type==='L' ? n/7 : sbMult(n)));
+const rnd = Math.random;
+const AB = {
+  'Salvage':{cd:6,cost:3,t:'turn',code:'SV',d:'Take back a card you played yourself from one of your won tricks (not a Diamond, Thief or trump card), then discard another card.'},
+  'Chisel':{cd:3,cost:1,t:'after',code:'CH',d:'After you play: add or subtract 1 from any number card in this trick.'},
+  'Double Charge':{cd:3,cost:1,t:'after',code:'DC',d:'After you play: flip the top card of the deck and add its number to yours. A sum equal to the trump number is not trump.'},
+  'Dig Deeper':{cd:4,cost:3,t:'turn',code:'DD',d:'Discard any number of cards from your hand and draw the same number.'},
+  'Lantern':{cd:2,cost:0,t:'turn',code:'LA',d:'Look at up to 3 random cards in an opponent\'s hand. You may send one to the bottom of the deck; they draw a replacement.'},
+  'Prospector':{cd:5,cost:3,t:'pre',code:'PR',d:'Before trick 1: look at the top 3 cards of the deck and you may swap one card from your hand with one of them (not a Diamond or Thief).'},
+  'Canary':{cd:2,cost:0,t:'inst',code:'CA',d:'When someone raises: look at 1 random card from their hand. If you then call, you pay only half.'},
+  'Hard Hat':{cd:3,cost:0,t:'inst',code:'HH',d:'Stay in without calling a raise (you can only win what you put in), or lose at most 1 coal on a side bet.'},
+  'Escape Tunnel':{cd:3,cost:0,t:'inst',code:'ET',d:'When you fold: keep your Trophy-wager stake and take back all the coal you put in this round.'},
+  'Switch Tracks':{cd:3,cost:1,t:'inst',code:'ST',d:'After side bets: flip another player\'s bet between Highest and Lowest. If it loses, its coal goes to you.'},
+  'Dynamite':{cd:0,cost:0,t:'passive',code:'DY',d:'Always on: raise by up to 3 and side-bet up to 7. Win a 7-coal side bet and you may take 1 Trophy instead of the coal, once per round.'},
+  'Stake a Claim':{cd:3,cost:2,t:'turn',code:'SC',d:'When you lead a trick: name a suit. Everyone must play it if they can, and only that suit, Diamonds and Thieves can win.'},
+  'Bulkhead':{cd:2,cost:0,t:'turn',code:'BH',d:'For the rest of the round, other abilities can\'t target you and Cave-In can\'t cancel yours.'},
+  'Claim Jumper':{cd:6,cost:4,t:'after',code:'CJ',d:'After you play: swap your card with another card in this trick (not a Diamond or trump card).'},
+  'Night Shift':{cd:2,cost:1,t:'turn',code:'NS',d:'Play last in this trick.'},
+  'Derail':{cd:6,cost:3,t:'turn',code:'DR',d:'Choose a player with 2 or more tricks. One of their tricks is discarded.'},
+  'Lights Out':{cd:2,cost:1,t:'turn',code:'LO',d:'Your next card is played face down and revealed once everyone has played.'},
+  'Cave-In':{cd:0,cost:0,t:'inst',code:'CI',d:'Cancel any ability as it is used. Costs 1 coal less than that ability and takes its cooldown.'},
+  'Company Store':{cd:3,cost:0,t:'turn',code:'CO',d:'The player with the most Trophies pays you 3 coal or loses 1 Trophy (their choice).'},
+  'New Seam':{cd:6,cost:4,t:'pre',code:'SE',d:'Before trick 1: draw 1 card, then make a card from your hand the new trump card.'},
+  "Fool's Gold":{cd:5,cost:3,t:'inst',code:'FG',d:'After trick 4: cancel a completed trick that has a Diamond or Thief in it.'},
+  'Deep Reserve':{cd:4,cost:2,t:'inst',code:'RE',d:'In a tiebreaker: draw 1 card, then choose which card to reveal.'},
+};
+const BIG = new Set(['Derail','Claim Jumper','New Seam',"Fool's Gold",'Deep Reserve','Company Store']);
+function makeDeck(){const d=[];let id=0;for(let s=0;s<4;s++){for(let n=1;n<=15;n++)d.push({id:id++,k:'N',n,s});d.push({id:id++,k:'D',n:0,s});d.push({id:id++,k:'T',n:0,s});}return d}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const trumpFrom = c => c.k!=='N' ? null : (c.n===15 ? 1 : c.n+1);
+function value(c,tr){if(c.k==='D')return .9+c.s*.01;if(c.k==='T')return .25;if(tr!==null&&c.n===tr)return .8+c.s*.02;return c.n/15*.6+c.s*.003}
+const ent=(p,card)=>({p,card,num:card.n,dc:false,blind:false});
+function key(e,tr,dp,strict,lock){
+  const c=e.card;
+  if(c.k==='T')return dp?[5,0,c.s]:[0,0,c.s];
+  if(c.k==='D')return[4,0,c.s];
+  const n=e.num;
+  if(lock!=null&&c.s!==lock)return[1,n,c.s];
+  if(tr!==null&&n===tr&&!e.dc)return[3,0,c.s];
+  if(strict||tr===null)return[2,n,c.s];
+  return[2,n,0];
+}
+const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2];
+function judge(entries,tr,strict=false,lock=null){
+  if(!entries.length)return{w:null,lo:null};
+  const dp=entries.some(e=>e.card.k==='D');
+  const ks=entries.map(e=>({k:key(e,tr,dp,strict,lock),p:e.p}));
+  let hi=ks[0].k,lo=ks[0].k;for(const x of ks){if(cmp(x.k,hi)>0)hi=x.k;if(cmp(x.k,lo)<0)lo=x.k}
+  const his=ks.filter(x=>cmp(x.k,hi)===0),los=ks.filter(x=>cmp(x.k,lo)===0);
+  return{w:his.length===1&&hi[0]!==1?his[0].p:null,lo:los.length===1?los[0].p:null};
+}
+const NAMES=['Ava','Ben','Cal','Dev','Eli','Fay','Gus','Hal','Ivy'];
+const DEFAULT_OPTS={abilities:true,pool:Object.keys(AB),side:true,wager:true,midRaise:true,smart:true,coalWin:true};
+
+class Game{
+  constructor(n,ui,yourName,opts={}){
+    const humans=Array.isArray(yourName)?yourName:[yourName||'You'];
+    const self=this;this.hist=[];this.hrec=null;this.trec=null;
+    this.ui=Object.create(ui);this.ui.toast=function(m){self.note(m);return ui.toast.apply(ui,arguments)};
+    this.n=n;this.target=target(n);this.coalTarget=coalTarget(n);this.round=0;
+    this.opts={...DEFAULT_OPTS,...opts};
+    this.players=[];
+    const bots=NAMES.filter(x=>!humans.includes(x));
+    for(let i=0;i<n;i++)this.players.push({i,name:i<humans.length?humans[i]:bots[i-humans.length],you:i<humans.length,coal:20,tro:2,alive:true,risk:.8+rnd()*.4,hand:[],tricks:0,tw:0,bet:null,abil:[],cd:{},contrib:0,cap:null});
+    this.dealer=Math.floor(rnd()*n);this.over=false;this.bulk=new Set();this.ctx=null;this.cur=[];this.lock=null;
+  }
+  note(m){
+    if(!this.hrec||typeof m!=='string'||/^You will play last|^Your next card/.test(m))return;
+    const t=this.trec&&!this.trec.done?this.trec.ev:this.hrec.tricks.length?this.hrec.post:this.hrec.pre;
+    t.push(m);
+  }
+  get alive(){return this.players.filter(p=>p.alive)}
+  seatOrderFrom(start){const out=[];for(let k=1;k<=this.n;k++){const p=this.players[(start+k)%this.n];if(p.alive)out.push(p)}return out}
+  isActive(p){return this.active.includes(p)}
+  get multi(){return !this.online&&this.players.filter(p=>p.you).length>1}
+  nm(p){return p.you&&!this.multi&&!this.online?'You':p.name}
+  nmL(p){return p.you&&!this.multi&&!this.online?'you':p.name}
+  async askH(p,f){this.actor=p;return f()}
+  pay(p,amt){
+    let melted=0;
+    while(p.coal<amt&&p.tro>0){p.tro--;p.coal+=5;melted++}
+    if(melted)this.ui.toast(`${this.nm(p)} melted ${melted} Trophy for ${melted*5} coal`);
+    if(p.coal<amt)return false;p.coal-=amt;return true;
+  }
+  canReach(p,amt){return p.coal+5*p.tro>=amt}
+  isSmart(p){return p.smart!=null?p.smart:this.opts.smart}
+  maxRaise(p){return this.opts.abilities&&p.abil.includes('Dynamite')?3:2}
+  maxSide(p){return this.opts.abilities&&p.abil.includes('Dynamite')?7:5}
+  strength(p,t){
+    const vals=p.hand.map(c=>value(c,this.trump)).sort((a,b)=>b-a);
+    if(t===0)return vals.slice(0,4).reduce((a,b)=>a+b,0)/(4*.45);
+    const exp=(4-t)*.45+t/Math.max(1,this.active.length)*1.2+.45;
+    return(p.tricks*1.2+vals.reduce((a,b)=>a+b,0))/exp;
+  }
+  pwin(p,t){
+    if(this.isSmart(p)&&this.deck)return this.mcWin(p);
+    const s=this.strength(p,t),n=this.active.length;return Math.min(.95,s/(s+.95*(n-1)));
+  }
+  // Smart bots: play out the rest of the round many times with guessed hands.
+  mcWin(p,S=48){
+    const tr=this.trump,known=new Set();
+    for(const c of p.hand)known.add(c.id);
+    for(const e of this.cur)known.add(e.card.id);
+    for(const L of this.won.values())for(const t of L)for(const e of t)known.add(e.card.id);
+    if(this.turned)known.add(this.turned.id);
+    const opps=this.active.filter(q=>q!==p);
+    const unseen=makeDeck().filter(c=>!known.has(c.id));
+    const played=new Set(this.cur.map(e=>e.p));
+    const strongest=h=>h.reduce((a,c)=>!a||value(c,tr)>value(a,tr)?c:a,null);
+    let wins=0;
+    for(let s=0;s<S;s++){
+      shuffle(unseen);let k=0;
+      const hands=new Map([[p,[...p.hand]]]);
+      for(const q of opps){const need=q.hand.length;hands.set(q,unseen.slice(k,k+need));k+=need}
+      const tricks=new Map(this.active.map(q=>[q,q.tricks]));
+      let first=true;
+      const left=p.hand.length-1;
+      for(let t=0;t<left;t++){
+        const es=[];
+        if(first){for(const e of this.cur)if(!e.blind)es.push(e)}
+        for(const q of this.active){if(first&&played.has(q))continue;const h=hands.get(q);if(h.length<=1)continue;const c=strongest(h);h.splice(h.indexOf(c),1);es.push(ent(q,c))}
+        first=false;
+        const {w}=judge(es,tr,false,null);if(w)tricks.set(w,tricks.get(w)+1);
+      }
+      const top=Math.max(...tricks.values());const tied=[...tricks].filter(([,v])=>v===top).map(([q])=>q);
+      if(tied.length===1){if(tied[0]===p)wins++}
+      else if(tied.includes(p)){const {w}=judge(tied.map(q=>ent(q,hands.get(q)[0]||{id:-1,k:'T',n:0,s:0})),tr,true);if(w===p)wins++}
+    }
+    return wins/S;
+  }
+
+  // ---------- abilities ----------
+  ready(p,name){return this.opts.abilities&&p.abil.includes(name)&&(p.cd[name]||0)<=this.round}
+  async use(p,name,harmed=[]){
+    const a=AB[name];
+    if(!this.ready(p,name)||!this.canReach(p,a.cost))return false;
+    this.pay(p,a.cost);p.cd[name]=this.round+a.cd;
+    const tgt=harmed.length===1?` on ${this.nmL(harmed[0])}`:'';
+    this.ui.toast(`${this.nm(p)} used ${name}${tgt}`);this.ui.render(this);
+    if(!this.bulk.has(p)){
+      const cc=Math.max(0,a.cost-1);
+      for(const q of this.order){
+        if(q===p||!this.isActive(q)||!this.ready(q,'Cave-In')||!this.canReach(q,cc))continue;
+        let yes;
+        if(q.you){
+          if(!(harmed.includes(q)||BIG.has(name)))continue;
+          yes=await this.askH(q,()=>this.ui.confirm(this,`${p.name} is using ${name}`,`${harmed.includes(q)?'It targets you. ':''}${AB[name].d} Cancel it with Cave-In for ${cc} coal?`,'Cave-In','Let it happen'));
+        }else yes=(harmed.includes(q)&&rnd()<.8)||(BIG.has(name)&&rnd()<.4);
+        if(yes){this.pay(q,cc);q.cd['Cave-In']=this.round+a.cd;this.ui.toast(`${this.nm(q)} used Cave-In · ${name} cancelled`);this.ui.render(this);await this.ui.wait(800);return false}
+      }
+    }
+    await this.ui.wait(500);
+    return true;
+  }
+  ownWonCards(p){const out=[];for(const tr of (this.won.get(p)||[]))for(const e of tr)if(e.p===p&&e.card.k==='N'&&e.card.n!==this.trump)out.push({tr,e});return out}
+  storeTarget(p){const o=this.players.filter(q=>q.alive&&q!==p).sort((a,b)=>b.tro-a.tro)[0];return o&&o.tro>p.tro&&!this.bulk.has(o)?o:null}
+  turnUsable(p,name){
+    const c=this.ctx;if(!c||!c.turn)return false;
+    switch(name){
+      case 'Salvage':return this.ownWonCards(p).length>0&&p.hand.length>1;
+      case 'Dig Deeper':return p.hand.length>0&&this.deck.length>=p.hand.length+2;
+      case 'Lantern':return this.active.some(q=>q!==p&&!this.bulk.has(q)&&q.hand.length);
+      case 'Bulkhead':return !this.bulk.has(p);
+      case 'Night Shift':return c.remaining>0;
+      case 'Lights Out':return !this.armed.has(p);
+      case 'Derail':return this.active.some(q=>q!==p&&q.tricks>=2&&!this.bulk.has(q));
+      case 'Company Store':return !!this.storeTarget(p);
+      case 'Stake a Claim':return c.leading&&this.lock==null;
+    }
+    return false;
+  }
+  abilityStatus(p){
+    return p.abil.map(name=>{
+      const a=AB[name],base={name,code:a.code,cost:a.cost,cd:a.cd,d:a.d,t:a.t};
+      if(a.t==='passive')return{...base,state:'passive',usable:false,why:'Always on.'};
+      const left=(p.cd[name]||0)-this.round;
+      if(left>0)return{...base,state:'cool',rounds:left,usable:false,why:`Ready in ${left} round${left>1?'s':''}.`};
+      if(!this.canReach(p,a.cost))return{...base,state:'wait',usable:false,why:'Not enough coal.'};
+      if(a.t!=='turn')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
+      const u=this.turnUsable(p,name);
+      return{...base,state:'ready',usable:u,why:u?'':'Use it on your turn, when it applies.'};
+    });
+  }
+
+  async run(){
+    if(this.opts.abilities)await this.draft();
+    while(!this.over){
+      this.round++;
+      if(this.alive.length<=1){await this.finish('last');break}
+      await this.playRound();
+      for(const p of this.players)if(p.alive&&p.coal===0&&p.tro===0){p.alive=false;this.ui.toast(`${this.nm(p)} ${p.you&&!this.multi?'are':'is'} knocked out`);if(p.you&&!this.players.some(q=>q.you&&q.alive))await this.ui.youOut(this)}
+      if(this.opts.coalWin&&this.alive.some(p=>p.coal>=this.coalTarget)){await this.finish('coal');break}
+      if(this.alive.some(p=>p.tro>=this.target)){await this.finish('target');break}
+      if(this.round>=20){await this.finish('collapse');break}
+      if(this.alive.length<=1){await this.finish('last');break}
+      do{this.dealer=(this.dealer+1)%this.n}while(!this.players[this.dealer].alive);
+    }
+  }
+  async finish(why){
+    this.over=true;
+    const c=[...this.alive].sort(why==='coal'?(a,b)=>b.coal-a.coal||b.tro-a.tro:(a,b)=>b.tro-a.tro||b.coal-a.coal);
+    await this.ui.gameOver(this,{winner:c[0]||this.players[0],why});
+  }
+  async draft(){
+    const pool=(this.opts.pool&&this.opts.pool.length)?this.opts.pool:Object.keys(AB);
+    let dyn=false;
+    for(const p of this.players){
+      const avail=pool.filter(a=>a!=='Dynamite'||!dyn);
+      const offer=shuffle([...avail]).slice(0,Math.min(3,avail.length));
+      let pick=offer.length<=2?offer:(p.you?await this.askH(p,()=>this.ui.draft(this,offer)):shuffle([...offer]).slice(0,2));
+      p.abil=pick;if(pick.includes('Dynamite'))dyn=true;
+    }
+  }
+
+  async playRound(){
+    const ui=this.ui;
+    this.ante=ANTES.find(([u])=>this.round<=u)[1];
+    this.order=this.seatOrderFrom(this.dealer);
+    this.active=[];this.folded=[];this.pot=0;this.twLevel=0;this.cur=[];this.phase='ante';this.trickNo=0;this.lastWin=null;
+    this.bulk=new Set();this.armed=new Set();this.dynUsed=new Set();this.lock=null;this.won=new Map();this.seenT=0;this.ctx=null;
+    for(const p of this.players){p.tricks=0;p.tw=0;p.bet=null;p.hand=[];p.contrib=0;p.cap=null}
+    for(const p of this.order){
+      if(this.pay(p,this.ante)){this.active.push(p);this.pot+=this.ante;p.contrib+=this.ante;this.won.set(p,[])}
+      else{p.alive=false;ui.toast(`${this.nm(p)} can't pay the ante`)}
+    }
+    if(this.active.length<=1){for(const p of this.active)p.coal+=this.pot;this.pot=0;return}
+    this.deck=shuffle(makeDeck());
+    for(const p of this.active)p.hand=this.deck.splice(0,5);
+    this.turned=this.deck.pop();this.trump=trumpFrom(this.turned);
+    this.leader=this.active[0];
+    this.hrec={round:this.round,ante:this.ante,turned:this.turned,trump:this.trump,players:[...this.active],dealt:new Map(this.active.map(p=>[p,[...p.hand]])),pre:[],post:[],tricks:[],end:null};this.hist.push(this.hrec);this.trec=null;
+    ui.render(this);
+    ui.toast(this.trump===null?'No trump this round · suits break every tie':`${this.turned.n} turned · ${this.trump}s are trump`);
+    await ui.wait(900);
+    if(this.opts.abilities)await this.botPreRound();
+    if(this.opts.wager)await this.trophyWager();
+    this.phase='bet';ui.render(this);
+    await this.cycle(null,0);
+    if(this.opts.abilities&&this.active.length>1)await this.preTrickOne();
+    if(!this.isActive(this.leader))this.leader=this.active[0];
+    for(let t=0;t<4&&this.active.length>1;t++){this.trickNo=t;await this.playTrick(t)}
+    await this.resolveRound();
+  }
+
+  async botPreRound(){
+    for(const p of [...this.active]){
+      if(p.you)continue;
+      if(this.ready(p,'Bulkhead')&&p.tro===Math.max(...this.active.map(q=>q.tro))&&rnd()<.5){if(await this.use(p,'Bulkhead'))this.bulk.add(p)}
+      if(this.ready(p,'Lantern')&&rnd()<.6){
+        const opps=this.active.filter(q=>q!==p&&!this.bulk.has(q)&&q.hand.length);
+        if(opps.length){const q=opps[Math.floor(rnd()*opps.length)];
+          if(await this.use(p,'Lantern',[q]))await this.lanternEffect(p,q,null)}
+      }
+    }
+  }
+  async lanternEffect(p,q,chosen){
+    const seen=shuffle([...q.hand]).slice(0,3);
+    let send=null;
+    if(p.you){const r=await this.askH(p,()=>this.ui.pickCards(this,`Lantern · ${q.name}'s cards`,'You may send one of these to the bottom of the deck. They draw a replacement.',seen,0,1));send=r[0]||null}
+    else{const b=seen.sort((a,c)=>value(c,this.trump)-value(a,this.trump))[0];if(b&&value(b,this.trump)>.7)send=b}
+    if(send&&this.deck.length){q.hand=q.hand.filter(c=>c!==send);this.deck.unshift(send);q.hand.push(this.deck.pop());if(q.you)this.ui.toast(`${p.name} sent one of ${this.nmL(q)==='you'?'your':q.name+"'s"} cards away`)}
+    this.ui.render(this);
+  }
+
+  async preTrickOne(){
+    for(const p of [...this.active]){
+      const h=p.hand;
+      if(p.you){
+        this.actor=p;
+        while(true){
+          const opts=[];
+          if(this.ready(p,'Prospector')&&this.canReach(p,3)&&this.deck.length>=3)opts.push({label:'Prospector · 3 coal',v:'Prospector'});
+          if(this.ready(p,'New Seam')&&this.canReach(p,4)&&this.deck.length)opts.push({label:'New Seam · 4 coal',v:'New Seam'});
+          if(!opts.length)break;
+          opts.push({label:'Skip',v:null});
+          const v=await this.ui.choose(this,'Before trick 1','You can use these abilities now.',opts);
+          if(!v)break;
+          if(v==='Prospector'&&await this.use(p,'Prospector')){
+            const top=this.deck.slice(-3).filter(c=>c.k==='N');
+            const pick=await this.ui.pickCards(this,'Prospector','Top of the deck. Pick one to take into your hand, or skip.',top,0,1);
+            if(pick[0]){const out=await this.ui.pickCards(this,'Prospector','Which card goes back on the deck?',p.hand,1,1);
+              const i=this.deck.indexOf(pick[0]);this.deck[i]=out[0];p.hand=p.hand.filter(c=>c!==out[0]);p.hand.push(pick[0])}
+          }
+          if(v==='New Seam'&&await this.use(p,'New Seam',this.active.filter(q=>q!==p))){
+            p.hand.push(this.deck.pop());this.ui.render(this);
+            const c=(await this.ui.pickCards(this,'New Seam','Pick a card from your hand to become the trump card.',p.hand,1,1))[0];
+            p.hand=p.hand.filter(x=>x!==c);this.turned=c;this.trump=trumpFrom(c);
+            this.ui.toast(this.trump===null?'New trump card · no trump number':`New trump · ${this.trump}s are trump`);
+          }
+          this.ui.render(this);
+        }
+        continue;
+      }
+      if(this.ready(p,'Prospector')&&this.deck.length>=3){
+        const top=this.deck.slice(-3).filter(c=>c.k==='N');
+        if(top.length){const bc=top.sort((a,b)=>value(b,this.trump)-value(a,this.trump))[0],wc=[...h].sort((a,b)=>value(a,this.trump)-value(b,this.trump))[0];
+          if(value(bc,this.trump)-value(wc,this.trump)>.3&&await this.use(p,'Prospector')){const i=this.deck.indexOf(bc);this.deck[i]=wc;p.hand=p.hand.filter(c=>c!==wc);p.hand.push(bc)}}
+      }
+      if(this.ready(p,'New Seam')&&this.deck.length){
+        let best=null;
+        for(const c of p.hand){if(c.k!=='N')continue;const nt=c.n===15?1:c.n+1;const rest=p.hand.filter(x=>x!==c);
+          const gain=rest.reduce((a,x)=>a+value(x,nt),0)-rest.reduce((a,x)=>a+value(x,this.trump),0);if(!best||gain>best.g)best={g:gain,c}}
+        if(best&&best.g>.5&&await this.use(p,'New Seam',this.active.filter(q=>q!==p))){p.hand.push(this.deck.pop());p.hand=p.hand.filter(x=>x!==best.c);this.turned=best.c;this.trump=trumpFrom(best.c);this.ui.toast(`New trump · ${this.trump===null?'no trump number':this.trump+'s are trump'}`);this.ui.render(this)}
+      }
+      if(this.ready(p,'Dig Deeper')){
+        const bad=p.hand.filter(c=>value(c,this.trump)<.22&&c.k!=='T');
+        if(bad.length>=2&&this.deck.length>=bad.length+4&&await this.use(p,'Dig Deeper')){p.hand=p.hand.filter(c=>!bad.includes(c));for(const c of bad)p.hand.push(this.deck.pop())}
+      }
+    }
+  }
+
+  async trophyWager(){
+    const ui=this.ui,n=this.active.length,tw=[];
+    const cands=[...this.active].sort((a,b)=>a.tro-b.tro||this.order.indexOf(a)-this.order.indexOf(b));
+    let raiser=null;
+    for(const p of cands){
+      if(p.tro<1)continue;
+      const yes=p.you?await this.askH(p,()=>ui.trophyRaise(this)):this.pwin(p,0)*(this.isSmart(p)?1:p.risk)>(this.isSmart(p)?1.5:1.3)/n;
+      if(yes){raiser=p;break}
+    }
+    if(!raiser)return;
+    raiser.tro--;raiser.tw=1;this.twLevel=1;tw.push(raiser);
+    ui.toast(`${this.nm(raiser)} made a Trophy wager · round worth +1`);ui.render(this);await ui.wait(700);
+    for(const q of this.order){
+      if(q===raiser||!this.isActive(q)||q.tro<1)continue;
+      const yes=q.you?await this.askH(q,()=>ui.trophyCall(this,raiser)):this.pwin(q,0)*(this.isSmart(q)?1:q.risk)>(this.isSmart(q)?1.15:1.0)/n;
+      if(yes){q.tro--;q.tw=1;tw.push(q);ui.toast(`${this.nm(q)} called the Trophy wager`);ui.render(this);await ui.wait(450)}
+    }
+    if(tw.length===1){raiser.tro++;raiser.tw=0;this.twLevel=0;ui.toast('Nobody called the Trophy wager');ui.render(this);return}
+    for(const q of this.order){
+      if(!tw.includes(q)||q.tro<1)continue;
+      const yes=q.you?await this.askH(q,()=>ui.trophyReraise(this)):this.pwin(q,0)*q.risk>1.8/n;
+      if(yes){
+        this.twLevel=2;ui.toast(`${this.nm(q)} re-raised · round worth +2`);
+        for(const r of this.order){if(!tw.includes(r))continue;if(r===q){r.tro--;r.tw=2;continue}
+          const stay=r.tro>=1&&(r.you?await this.askH(r,()=>ui.trophyMatch(this,q)):true);
+          if(stay&&r.tro>=1){r.tro--;r.tw=2}
+        }
+        ui.render(this);await ui.wait(600);break;
+      }
+    }
+  }
+
+  async cycle(opener,openAmt){
+    const ui=this.ui;let level=0,raises=0,first=true,lastRaiser=null;const put=new Map();
+    let queue=opener?[opener]:this.order.filter(p=>this.isActive(p));
+    while(queue.length){
+      const p=queue.shift();
+      if(!this.isActive(p)||p.cap!==null)continue;
+      let toCall=level-(put.get(p)||0);
+      const canOpen=opener===null||(p===opener&&first);
+      const canRaise=raises<2&&(raises>0||canOpen);
+      const pot=this.pot;let dec,half=false;
+      if(p.you){
+        this.actor=p;
+        if(p===opener&&first&&openAmt)dec={act:'raise',amt:openAmt};
+        else if(toCall<=0&&!canRaise){first=false;continue}
+        else{
+          this.turn=p;ui.render(this);
+          const ctx=()=>({toCall,canRaise,pot,maxRaise:this.maxRaise(p),half,raiser:lastRaiser,
+            canary:toCall>0&&!half&&lastRaiser&&!this.bulk.has(lastRaiser)&&this.ready(p,'Canary'),
+            hardhat:toCall>0&&this.ready(p,'Hard Hat'),escape:toCall>0&&this.ready(p,'Escape Tunnel')});
+          dec=await ui.bet(this,ctx());
+          if(dec.act==='canary'){
+            if(await this.use(p,'Canary',[lastRaiser])){const c=lastRaiser.hand[Math.floor(rnd()*lastRaiser.hand.length)];if(c)await ui.reveal(this,'Canary',`One of ${lastRaiser.name}'s cards:`,[c]);half=true}
+            dec=await ui.bet(this,ctx());
+          }
+          if(dec.act==='hardhat'){if(await this.use(p,'Hard Hat')){p.cap=p.contrib;ui.toast('Hard Hat · you stay in without calling');continue}dec=await ui.bet(this,{...ctx(),hardhat:false})}
+        }
+      }else{
+        const pw=this.pwin(p,this.trickNo),n=this.active.length,sm=this.isSmart(p);
+        const want=sm?(pw>1.6/n||(rnd()<.04&&this.trickNo>0)):((pw*p.risk>1.7/n)||rnd()<.07);
+        if(want&&canRaise&&this.canReach(p,toCall+1))dec={act:'raise',amt:pw>.55?this.maxRaise(p):1+Math.floor(rnd()*2)};
+        else if(toCall<=0)dec={act:'check'};
+        else{
+          const callOK=sm?(pw*(pot+toCall)>toCall):(pw*(pot+toCall)*p.risk>toCall*.9||(toCall<=1&&rnd()<.5));
+          dec=callOK?{act:'call'}:{act:'fold'};
+          if(!callOK&&lastRaiser&&!this.bulk.has(lastRaiser)&&this.ready(p,'Canary')&&await this.use(p,'Canary',[lastRaiser])){
+            const c=lastRaiser.hand[Math.floor(rnd()*lastRaiser.hand.length)];if(c&&value(c,this.trump)<.45){dec={act:'call'}};half=true;
+          }
+          if(dec.act==='fold'&&this.ready(p,'Hard Hat')&&pw>.12&&await this.use(p,'Hard Hat')){p.cap=p.contrib;continue}
+          if(dec.act==='fold'&&this.ready(p,'Escape Tunnel')&&(p.contrib>=4||p.tw))dec={act:'escape'};
+        }
+        if(dec.act!=='check'){this.turn=p;ui.render(this);await ui.wait(380)}
+      }
+      first=false;
+      if(dec.act==='raise'&&canRaise){
+        const amt=Math.min(dec.amt,this.maxRaise(p));
+        if(this.pay(p,toCall+amt)){
+          put.set(p,(put.get(p)||0)+toCall+amt);p.contrib+=toCall+amt;this.pot+=toCall+amt;level+=amt;raises++;lastRaiser=p;
+          ui.toast(`${this.nm(p)} ${raises===2?'re-raised':'raised'} ${amt} coal`);ui.render(this);await ui.wait(600);
+          const idx=this.order.indexOf(p);
+          queue=[...this.order.slice(idx+1),...this.order.slice(0,idx)].filter(q=>this.isActive(q));
+          continue;
+        }
+        dec={act:toCall>0?'fold':'check'};
+      }
+      if(toCall<=0)continue;
+      const cost=half?Math.ceil(toCall/2):toCall;
+      if(dec.act==='call'&&this.canReach(p,cost)){this.pay(p,cost);put.set(p,(put.get(p)||0)+toCall);p.contrib+=cost;this.pot+=cost;ui.toast(`${this.nm(p)} called ${cost}`);ui.render(this)}
+      else await this.fold(p,dec.act==='escape');
+    }
+    this.turn=null;ui.render(this);
+  }
+
+  async fold(p,escape=false){
+    let refunded=false;
+    if(escape&&await this.use(p,'Escape Tunnel')){const back=p.contrib;this.pot-=back;p.coal+=back;p.contrib=0;p.tro+=p.tw;refunded=true}
+    this.active=this.active.filter(q=>q!==p);this.folded.push(p);
+    p.tw=0;
+    for(const e of this.cur)if(e.p===p)e.gone=true;
+    const before=this.cur.length;this.cur=this.cur.filter(e=>e.p!==p);
+    this.ui.toast(`${this.nm(p)} folded${refunded?' through the Escape Tunnel':''}${this.cur.length<before?' · their card leaves the trick':''}`);
+    this.ui.render(this);await this.ui.wait(500);
+  }
+
+  async sideBets(seq){
+    if(!this.opts.side)return[];
+    const m=[],headsUp=this.active.length<=2;
+    if(headsUp&&seq.some(p=>p.you&&this.isActive(p)))this.ui.toast('Only 2 players left in the hand · no side bets for them');
+    for(const p of seq){
+      if(!this.isActive(p)||headsUp)continue;
+      let b=null;
+      if(p.you){b=await this.askH(p,()=>this.ui.sideBet(this,{folded:false,max:this.maxSide(p),hardhat:this.ready(p,'Hard Hat')}));if(b&&b.hh){b.hh=false;if(p.coal>=b.amt&&await this.use(p,'Hard Hat'))b.hh=true}}
+      else{
+        const h=p.hand;
+        const topT=h.some(c=>c.k==='N'&&this.trump!==null&&c.n===this.trump&&c.s>=2);
+        const low=h.some(c=>c.k==='N'&&c.n<=2&&c.n!==this.trump);
+        const mx=this.maxSide(p),r=p.risk*(mx>5?1.3:1);
+        const amt=()=>Math.min(mx,Math.max(1,Math.round((2+rnd()*(mx-2))*r)));
+        if(topT&&rnd()<.55*r)b={type:'H',amt:amt()};
+        else if(low&&rnd()<.5*r)b={type:'L',amt:amt()};
+        else if(rnd()<.05)b={type:rnd()<.5?'H':'L',amt:1+Math.floor(rnd()*3)};
+        if(b&&b.amt>=4&&this.ready(p,'Hard Hat')&&rnd()<.3&&p.coal>=b.amt&&await this.use(p,'Hard Hat'))b.hh=true;
+      }
+      if(b&&p.coal>=b.amt){p.coal-=b.amt;p.bet=b;m.push(p);if(!p.you){this.ui.toast(`${p.name} bets ${b.amt} on ${b.type==='H'?'Highest':'Lowest'}`);this.ui.render(this);await this.ui.wait(350)}}
+    }
+    for(const p of this.folded){
+      if(!p.alive)continue;let b=null;
+      if(p.you)b=await this.askH(p,()=>this.ui.sideBet(this,{folded:true,max:Math.min(5,p.coal)}));
+      else if(p.coal>=2&&rnd()<.35){const lead=[...this.active].sort((a,b)=>b.tricks-a.tricks||rnd()-.5)[0];b={type:'F',amt:1+Math.floor(rnd()*Math.min(3,p.coal)),target:lead.i}}
+      if(b&&p.coal>=b.amt){p.coal-=b.amt;p.bet=b;m.push(p)}
+    }
+    if(this.opts.abilities){
+      for(const p of seq){
+        if(!this.isActive(p)||!this.ready(p,'Switch Tracks'))continue;
+        const cands=seq.filter(q=>q!==p&&q.bet&&(q.bet.type==='H'||q.bet.type==='L')&&!this.bulk.has(q));
+        if(!cands.length)continue;
+        let q=null;
+        if(p.you)q=await this.askH(p,()=>this.ui.pickPlayer(this,'Switch Tracks?','Flip one of these side bets between Highest and Lowest. If it loses, you get its coal.',cands.map(c=>({p:c,label:`${c.name} · ${c.bet.type==='H'?'Highest':'Lowest'} ${c.bet.amt}`})),true));
+        else{const big=cands.filter(c=>c.bet.amt>=3).sort((a,b)=>b.bet.amt-a.bet.amt)[0];if(big&&rnd()<.6)q=big}
+        if(q&&await this.use(p,'Switch Tracks',[q])){q.bet.type=q.bet.type==='H'?'L':'H';q.bet.switcher=p;this.ui.toast(`${this.nm(q)==='You'?'Your':q.name+"'s"} bet is now ${q.bet.type==='H'?'Highest':'Lowest'}`)}
+      }
+    }
+    this.ui.render(this);return m;
+  }
+
+  legal(p){if(this.lock==null)return p.hand;const s=p.hand.filter(c=>c.s===this.lock);return s.length?s:p.hand}
+  choose(p,bet){
+    const h=this.legal(p),tr=this.trump,v=c=>value(c,tr),sm=this.isSmart(p);
+    const vis=this.cur.filter(e=>!e.blind);
+    const nums=h.filter(c=>c.k==='N');
+    const low=a=>[...a].sort((x,y)=>(x.k==='T'?-1:v(x))-(y.k==='T'?-1:v(y)))[0];
+    if(bet&&bet.type==='L'&&nums.length)return[...nums].sort((a,b)=>v(a)-v(b))[0];
+    const others=Math.max(0,...this.active.filter(q=>q!==p).map(q=>q.tricks));
+    if(vis.length){
+      const dp=vis.some(e=>e.card.k==='D');
+      let best=null;for(const e of vis){const k=key(e,tr,dp,false,this.lock);if(!best||cmp(k,best)>0)best=k}
+      let win=h.filter(c=>cmp(key(ent(p,c),tr,dp||c.k==='D',false,this.lock),best)>0);
+      if(bet&&bet.type==='H'&&win.some(c=>c.k==='N'))win=win.filter(c=>c.k==='N');
+      if(sm&&win.length){
+        const thievesOut=4-this.seenT-h.filter(c=>c.k==='T').length;
+        if(this.remaining>0&&thievesOut>0&&win.some(c=>c.k!=='D'))win=win.filter(c=>c.k!=='D');
+        if(this.trickNo===3&&p.tricks+1<=others&&!(bet&&bet.type==='H'))return low(h);
+      }
+      if(win.length)return win.sort((a,b)=>v(a)-v(b))[0];
+      return low(h);
+    }
+    if(bet&&bet.type==='H')return[...(nums.length?nums:h)].sort((a,b)=>v(b)-v(a))[0];
+    const srt=[...h].sort((a,b)=>v(a)-v(b));
+    if(sm){
+      if(this.trickNo===3)return p.tricks+1>others?srt[srt.length-1]:srt[0];
+      return srt[Math.max(0,srt.length-2)];
+    }
+    return rnd()<.45?srt[srt.length-1]:srt[Math.floor(srt.length/2)];
+  }
+
+  async playTrick(t){
+    const ui=this.ui;this.cur=[];this.trickRaised=false;this.lock=null;
+    if(!this.isActive(this.leader))this.leader=this.active[0];
+    this.trec={no:t+1,leader:this.leader,trump:this.trump,plays:[],ev:[],w:null,bets:[],done:false};this.hrec.tricks.push(this.trec);
+    const li=this.active.indexOf(this.leader);
+    const seq=[...this.active.slice(li),...this.active.slice(0,li)];
+    this.phase='side';ui.render(this);
+    const bettors=await this.sideBets(seq);
+    this.phase='play';
+    const order=[...seq];
+    if(this.opts.abilities&&t>=1){
+      for(const p of seq.slice(1)){
+        if(p.you||!this.ready(p,'Night Shift'))continue;
+        if(Math.max(...p.hand.map(c=>value(c,this.trump)))>.6&&rnd()<.5&&await this.use(p,'Night Shift')){order.splice(order.indexOf(p),1);order.push(p)}
+      }
+    }
+    while(order.length){
+      const p=order.shift();
+      if(!this.isActive(p)||this.active.length<=1)continue;
+      this.remaining=order.filter(q=>this.isActive(q)).length;
+      this.turn=p;ui.render(this);
+      let card=null,deferred=false;
+      const midRaise=this.opts.midRaise&&(t===1||t===2);
+      if(p.you){
+        this.actor=p;let raised=false;
+        while(true){
+          this.ctx={turn:true,leading:this.cur.length===0,t,remaining:this.remaining};
+          const canRaise=midRaise&&!this.trickRaised&&!raised;
+          const r=await ui.play(this,{canRaise,maxRaise:this.maxRaise(p),legal:this.legal(p)});
+          if(r.type==='raise'&&canRaise){raised=true;this.trickRaised=true;await this.cycle(p,r.amt);this.turn=p;ui.render(this);if(!this.isActive(p))break;continue}
+          if(r.type==='ability'){const res=await this.humanAbility(p,r.name,order);this.turn=p;ui.render(this);if(res==='deferred'){deferred=true;break}if(!this.isActive(p))break;continue}
+          if(r.type==='play'&&this.legal(p).includes(r.card)){card=r.card;break}
+        }
+        this.ctx=null;
+        if(deferred||!this.isActive(p))continue;
+      }else{
+        if(midRaise&&!this.trickRaised){
+          const pw=this.pwin(p,t),n=this.active.length;
+          if((this.isSmart(p)?pw>1.6/n:pw*p.risk>1.7/n)||rnd()<(this.isSmart(p)?.03:.06)){this.trickRaised=true;await this.cycle(p,0);if(!this.isActive(p))continue}
+        }
+        if(this.opts.abilities)await this.botTurnAbilities(p,t);
+        await ui.wait(420);
+        card=this.choose(p,p.bet);
+      }
+      p.hand=p.hand.filter(c=>c!==card);
+      const e=ent(p,card);
+      if(this.armed.has(p)){e.blind=true;this.armed.delete(p)}
+      else if(!p.you&&this.opts.abilities&&this.remaining>0&&value(card,this.trump)>.6&&this.ready(p,'Lights Out')&&rnd()<.6&&await this.use(p,'Lights Out'))e.blind=true;
+      e.fresh=true;this.cur.push(e);this.trec.plays.push(e);this.turn=null;
+      if(card.k==='T'&&!e.blind)this.seenT++;
+      ui.render(this);
+      if(this.opts.abilities){if(p.you)await this.humanAfter(p,e);else if(!(p.bet&&p.bet.type==='L'))await this.botAfter(p,e)}
+      await ui.wait(300);
+    }
+    if(this.cur.some(e=>e.blind)){for(const e of this.cur){if(e.blind&&e.card.k==='T')this.seenT++;e.blind=false}ui.toast('Face-down cards revealed');ui.render(this);await ui.wait(800)}
+    const {w,lo}=judge(this.cur,this.trump,false,this.lock);
+    this.lastWin=w;this.turn=null;
+    const results=[];
+    for(const p of bettors){
+      const b=p.bet;if(!b)continue;
+      const mine=this.cur.find(e=>e.p===p);
+      const special=!!mine&&mine.card.k!=='N';
+      const won=b.type==='F'?(w&&w.i===b.target):(!special&&(b.type==='H'?w===p:lo===p));
+      const g=sbPay(b.type,b.amt,this.n);
+      let delta,note='';
+      if(won){
+        if(b.amt===7&&this.opts.abilities&&p.abil.includes('Dynamite')&&!this.dynUsed.has(p)&&(p.you?await this.askH(p,()=>ui.confirm(this,'Dynamite','You won a 7-coal side bet. Take 1 Trophy instead of the coal?','Take the Trophy','Keep the coal')):true)){
+          this.dynUsed.add(p);p.tro++;delta=-b.amt;note='took 1 Trophy';
+        }else{p.coal+=b.amt+g;delta=g}
+      }else{
+        const loss=b.hh?Math.min(1,b.amt):b.amt;p.coal+=b.amt-loss;delta=-loss;
+        if(b.hh)note='Hard Hat';
+        if(b.switcher){b.switcher.coal+=loss;note=(note?note+' · ':'')+`coal to ${this.nmL(b.switcher)}`}
+      }
+      results.push({p,bet:b,won,special:b.type!=='F'&&special,delta,note,target:b.type==='F'?this.players[b.target]:null});
+      p.bet=null;
+    }
+    if(w){w.tricks++;this.leader=w;this.won.get(w).push([...this.cur])}
+    this.trec.w=w;this.trec.trump=this.trump;this.trec.bets=results.map(r=>({p:r.p,type:r.bet.type,amt:r.bet.amt,won:r.won,delta:r.delta,special:r.special,target:r.target}));this.trec.done=true;
+    this.phase='result';ui.render(this);
+    await ui.trickResult(this,{w,lo,results,card:w?this.cur.find(e=>e.p===w).card:null});
+    this.cur=[];this.lastWin=null;this.lock=null;ui.render(this);
+  }
+
+  async humanAbility(p,name,order){
+    const ui=this.ui;this.actor=p;
+    switch(name){
+      case 'Salvage':{
+        const opts=this.ownWonCards(p);
+        const pick=(await ui.pickCards(this,'Salvage','Take back one of your cards from a trick you won.',opts.map(o=>o.e.card),1,1))[0];
+        if(!pick)return;
+        if(!await this.use(p,'Salvage'))return;
+        const o=opts.find(x=>x.e.card===pick);o.tr.splice(o.tr.indexOf(o.e),1);p.hand.push(pick);ui.render(this);
+        const d=(await ui.pickCards(this,'Salvage','Now discard a different card from your hand.',p.hand.filter(c=>c!==pick),1,1))[0];
+        p.hand=p.hand.filter(c=>c!==d);return;
+      }
+      case 'Dig Deeper':{
+        const out=await ui.pickCards(this,'Dig Deeper','Pick the cards to discard. You draw the same number.',p.hand,1,p.hand.length);
+        if(!out.length||!await this.use(p,'Dig Deeper'))return;
+        p.hand=p.hand.filter(c=>!out.includes(c));for(const c of out)p.hand.push(this.deck.pop());return;
+      }
+      case 'Lantern':{
+        const q=await ui.pickPlayer(this,'Lantern','Whose hand do you want to look into?',this.active.filter(x=>x!==p&&!this.bulk.has(x)&&x.hand.length).map(x=>({p:x,label:x.name})),true);
+        if(q&&await this.use(p,'Lantern',[q]))await this.lanternEffect(p,q);return;
+      }
+      case 'Bulkhead':if(await this.use(p,'Bulkhead'))this.bulk.add(p);return;
+      case 'Night Shift':if(await this.use(p,'Night Shift')){order.push(p);ui.toast('You will play last in this trick');return 'deferred'}return;
+      case 'Lights Out':if(await this.use(p,'Lights Out')){this.armed.add(p);ui.toast('Your next card goes face down')}return;
+      case 'Derail':{
+        const q=await ui.pickPlayer(this,'Derail','Who loses a trick?',this.active.filter(x=>x!==p&&x.tricks>=2&&!this.bulk.has(x)).map(x=>({p:x,label:`${x.name} · ${x.tricks} tricks`})),true);
+        if(q&&await this.use(p,'Derail',[q])){this.won.get(q).pop();q.tricks--;ui.toast(`${q.name} loses a trick`)}return;
+      }
+      case 'Company Store':{const q=this.storeTarget(p);if(q&&await this.use(p,'Company Store',[q]))await this.storeEffect(p,q);return}
+      case 'Stake a Claim':{
+        const s=await ui.choose(this,'Stake a Claim','Name the suit for this trick.',SUIT.map((x,i)=>({label:x,v:String(i)})).reverse().concat([{label:'Cancel',v:null}]));
+        if(s!=null&&await this.use(p,'Stake a Claim',this.active.filter(q=>q!==p))){this.lock=+s;ui.toast(`${SUIT[this.lock]} is claimed · follow it if you can`)}return;
+      }
+    }
+  }
+  async storeEffect(p,q){
+    let pay;
+    if(q.you)pay=await this.askH(q,()=>this.ui.choose(this,'Company Store',`${p.name} used Company Store on you. Pay 3 coal, or lose 1 Trophy?`,[{label:'Pay 3 coal',v:'coal',disabled:q.coal<3},{label:'Lose 1 Trophy',v:'tro',disabled:q.tro<1}]));
+    else pay=q.coal>=9?'coal':(q.tro>0?'tro':'coal');
+    if(pay==='coal'){const got=Math.min(3,q.coal);q.coal-=got;p.coal+=got;this.ui.toast(`${this.nm(q)} paid ${got} coal`)}
+    else if(q.tro>0){q.tro--;this.ui.toast(`${this.nm(q)} lost a Trophy`)}
+    this.ui.render(this);
+  }
+  async botTurnAbilities(p,t){
+    if(p===this.leader&&this.cur.length===0&&this.lock==null&&this.ready(p,'Stake a Claim')){
+      const c=p.hand.filter(c=>c.k==='N'&&c.n>=12&&c.n!==this.trump).sort((a,b)=>b.n-a.n)[0];
+      if(c&&rnd()<.6&&await this.use(p,'Stake a Claim',this.active.filter(q=>q!==p)))this.lock=c.s;
+    }
+    if(t>=1&&this.ready(p,'Derail')){
+      const opps=this.active.filter(q=>q!==p&&q.tricks>=2&&!this.bulk.has(q)).sort((a,b)=>b.tricks-a.tricks);
+      if(opps[0]&&opps[0].tricks>=p.tricks&&rnd()<.8&&await this.use(p,'Derail',[opps[0]])){this.won.get(opps[0]).pop();opps[0].tricks--}
+    }
+    if(this.ready(p,'Salvage')){
+      const opts=this.ownWonCards(p);
+      if(opts.length&&p.hand.length>1){
+        const best=opts.sort((a,b)=>value(b.e.card,this.trump)-value(a.e.card,this.trump))[0];
+        const worst=[...p.hand].sort((a,b)=>value(a,this.trump)-value(b,this.trump))[0];
+        if(value(best.e.card,this.trump)-value(worst,this.trump)>.35&&await this.use(p,'Salvage')){best.tr.splice(best.tr.indexOf(best.e),1);p.hand=p.hand.filter(c=>c!==worst);p.hand.push(best.e.card)}
+      }
+    }
+    if(this.ready(p,'Company Store')){const q=this.storeTarget(p);if(q&&await this.use(p,'Company Store',[q]))await this.storeEffect(p,q)}
+  }
+  async humanAfter(p,e){
+    const ui=this.ui;this.actor=p;
+    while(true){
+      const opts=[];
+      const chis=this.cur.filter(x=>x.card.k==='N'&&!x.blind&&(x.p===p||!this.bulk.has(x.p)));
+      if(this.ready(p,'Chisel')&&this.canReach(p,1)&&chis.length)opts.push({label:'Chisel · 1 coal',v:'Chisel'});
+      if(this.ready(p,'Double Charge')&&this.canReach(p,1)&&e.card.k==='N'&&!e.dc&&this.deck.length&&this.cur.includes(e))opts.push({label:'Double Charge · 1 coal',v:'Double Charge'});
+      const cj=this.cur.filter(x=>x!==e&&x.p!==p&&!x.blind&&x.card.k!=='D'&&!(x.card.k==='N'&&x.num===this.trump&&!x.dc)&&!this.bulk.has(x.p));
+      if(this.ready(p,'Claim Jumper')&&this.canReach(p,4)&&cj.length&&this.cur.includes(e))opts.push({label:'Claim Jumper · 4 coal',v:'Claim Jumper'});
+      if(!opts.length)return;
+      opts.push({label:'Done',v:null});
+      const v=await ui.choose(this,'After your play','Use an ability on this trick?',opts);
+      if(!v)return;
+      if(v==='Chisel'){
+        const pc=(await ui.pickCards(this,'Chisel','Pick a number card in this trick.',chis.map(x=>x.card),1,1))[0];if(!pc)continue;
+        const x=chis.find(y=>y.card===pc);
+        const d=await ui.choose(this,'Chisel',`${SUIT[pc.s]} ${x.num}: add or subtract 1?`,[{label:'−1',v:'-1',disabled:x.num<=1},{label:'+1',v:'1',disabled:x.num>=15},{label:'Cancel',v:null}]);
+        if(d&&await this.use(p,'Chisel',x.p!==p?[x.p]:[])){x.num+=+d;ui.toast(`Chiselled to ${x.num}`)}
+      }
+      if(v==='Double Charge'&&await this.use(p,'Double Charge')){const c=this.deck.pop();e.num+=c.k==='N'?c.n:0;e.dc=true;await ui.reveal(this,'Double Charge',`You flipped this card. Your card now counts as ${e.num}.`,[c])}
+      if(v==='Claim Jumper'){
+        const pc=(await ui.pickCards(this,'Claim Jumper','Swap your card with which card?',cj.map(x=>x.card),1,1))[0];if(!pc)continue;
+        const x=cj.find(y=>y.card===pc);
+        if(await this.use(p,'Claim Jumper',[x.p])){const o=x.p;x.p=p;e.p=o;ui.toast(`You swapped cards with ${o.name}`);return}
+      }
+      ui.render(this);
+    }
+  }
+  async botAfter(p,e){
+    const win=()=>judge(this.cur.filter(x=>!x.blind),this.trump,false,this.lock).w;
+    if(win()===p)return;
+    if(this.ready(p,'Chisel')&&e.card.k==='N'){
+      if(e.num<15){e.num++;const ok=win()===p;e.num--;if(ok&&await this.use(p,'Chisel')){e.num++;return}}
+      const vis=this.cur.filter(x=>!x.blind),dp=vis.some(x=>x.card.k==='D');
+      const top=vis.reduce((a,x)=>!a||cmp(key(x,this.trump,dp,false,this.lock),key(a,this.trump,dp,false,this.lock))>0?x:a,null);
+      if(top&&top.p!==p&&top.card.k==='N'&&top.num>1&&!this.bulk.has(top.p)){top.num--;const ok=win()===p;top.num++;if(ok&&await this.use(p,'Chisel',[top.p])){top.num--;return}}
+    }
+    if(this.ready(p,'Double Charge')&&this.deck.length&&e.card.k==='N'&&e.num!==this.trump&&e.num>=8&&await this.use(p,'Double Charge')){const c=this.deck.pop();e.num+=c.k==='N'?c.n:0;e.dc=true;return}
+    if(this.ready(p,'Claim Jumper')){
+      const vis=this.cur.filter(x=>!x.blind),dp=vis.some(x=>x.card.k==='D');
+      const top=vis.reduce((a,x)=>!a||cmp(key(x,this.trump,dp,false,this.lock),key(a,this.trump,dp,false,this.lock))>0?x:a,null);
+      if(top&&top!==e&&top.p!==p&&!this.bulk.has(top.p)&&top.card.k!=='D'&&!(top.card.k==='N'&&top.num===this.trump&&!top.dc)&&value(top.card,this.trump)>.45&&await this.use(p,'Claim Jumper',[top.p])){const o=top.p;top.p=p;e.p=o;if(o.you)this.ui.toast(`${p.name} swapped cards with you`)}
+    }
+  }
+
+  async bestOf(ids,record){
+    if(ids.length===1)return{w:ids[0],tie:null};
+    const top=Math.max(...ids.map(p=>p.tricks));
+    const tied=ids.filter(p=>p.tricks===top);
+    if(tied.length===1)return{w:tied[0],tie:null};
+    const reveal=tied.map(p=>({p,card:p.hand[0]||{id:-1,k:'T',n:0,s:0}}));
+    if(record&&this.opts.abilities){
+      for(const r of reveal){
+        const p=r.p;if(!this.ready(p,'Deep Reserve')||!this.deck.length||!this.canReach(p,2))continue;
+        let go=p.you?await this.askH(p,()=>this.ui.confirm(this,'Deep Reserve','You are in a tiebreaker. Draw 1 card and choose which card to reveal?','Use Deep Reserve','No')):true;
+        if(go&&await this.use(p,'Deep Reserve',tied.filter(q=>q!==p))){
+          const c2=this.deck.pop();
+          if(p.you)r.card=(await this.askH(p,()=>this.ui.pickCards(this,'Deep Reserve','Choose your tiebreaker card.',[r.card,c2],1,1)))[0]||r.card;
+          else{const dpOther=reveal.some(x=>x!==r&&x.card.k==='D');r.card=[r.card,c2].sort((a,b)=>cmp(key(ent(p,b),this.trump,dpOther||b.k==='D',true,null),key(ent(p,a),this.trump,dpOther||a.k==='D',true,null)))[0]}
+          p.hand=[r.card];
+        }
+      }
+    }
+    const reveal2=reveal.map(r=>ent(r.p,r.card));
+    const {w}=judge(reveal2,this.trump,true);
+    return{w,tie:reveal};
+  }
+
+  async resolveRound(){
+    const ui=this.ui;
+    if(this.opts.abilities&&this.active.length>1){
+      for(const p of [...this.active]){
+        if(!this.ready(p,"Fool's Gold")||!this.canReach(p,3))continue;
+        const cands=[];for(const q of this.active){if(q===p||this.bulk.has(q))continue;(this.won.get(q)||[]).forEach(tr=>{if(tr.some(e=>e.card.k==='D'||e.card.k==='T'))cands.push({q,tr})})}
+        if(!cands.length)continue;
+        let pick=null;
+        if(p.you){
+          this.actor=p;
+          const v=await ui.choose(this,"Fool's Gold",'Cancel one of these tricks? Nobody gets it.',cands.map((c,i)=>({label:`${c.q.name}'s trick · ${c.tr.map(e=>e.card.k==='D'?'Diamond':e.card.k==='T'?'Thief':e.num).join(', ')}`,v:String(i)})).concat([{label:'Skip',v:null}]));
+          if(v!=null)pick=cands[+v];
+        }else{
+          const top=Math.max(...this.active.map(q=>q.tricks));
+          if(!(p.tricks===top&&this.active.filter(q=>q.tricks===top).length===1)){const c=cands.find(c=>c.q.tricks>=top);if(c)pick=c}
+        }
+        if(pick&&await this.use(p,"Fool's Gold",[pick.q])){const L=this.won.get(pick.q);L.splice(L.indexOf(pick.tr),1);pick.q.tricks--;ui.render(this)}
+      }
+    }
+    let res;
+    if(this.active.length===1)res={w:this.active[0],tie:null,early:true};
+    else res=await this.bestOf(this.active,true);
+    const w=res.w,pot=this.pot;
+    if(res.tie&&this.ui.tiebreak)await this.ui.tiebreak(this,{tie:res.tie,w});
+    let won=pot;
+    if(w.cap!=null){won=0;for(const q of this.players){const c=q.contrib||0,t2=Math.min(c,w.cap);won+=t2;q.coal+=c-t2}}
+    w.coal+=won;w.tro+=1;
+    const twers=this.active.filter(p=>p.tw>0);let twWin=null,twGain=0;
+    if(twers.length){
+      twWin=(await this.bestOf(twers,false)).w;
+      twGain=Math.min(this.twLevel,twWin.tw);twWin.tro+=twWin.tw+twGain;
+    }
+    this.pot=0;this.phase='summary';ui.render(this);
+    this.hrec.end={w,pot:won,tie:res.tie?res.tie.map(r=>({p:r.p,card:r.card})):null,early:!!res.early,twWin,twGain};
+    await ui.summary(this,{w,pot:won,tie:res.tie,early:!!res.early,twWin,twGain});
+    for(const p of this.players)p.tw=0;
+  }
+}
+window.DT={Game,SUIT,AB,sbPay,value,key,judge,trumpFrom,target,coalTarget,ent,DEFAULT_OPTS};
+}
+
+</script>
+
+<script id="ui">
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),layer=$('#layer'),toastEl=$('#toast'),sheetWrap=$('#sheetWrap');
+const {Game,SUIT,sbPay,AB,DEFAULT_OPTS}=window.DT;
+let viewer=null,G=null,speed=1,sel=null,playResolve=null,playOpts=null,toastT=null,seen=new Set();
+try{const th=localStorage.getItem('dt-theme');if(th)document.documentElement.dataset.theme=th;speed=+(localStorage.getItem('dt-speed')||1)}catch(e){}
+
+const meP=()=>G?(viewer&&viewer.alive?viewer:(G.players.find(p=>p.you&&p.alive)||G.players.find(p=>p.you))):null;
+function handoff(p){
+  return new Promise(res=>{
+    const el=document.createElement('div');el.className='handoff';
+    el.innerHTML=`<div class="hbox"><div class="av" style="width:72px;height:72px;font-size:30px;margin:0 auto">${p.name[0]}</div><h2>Pass the phone to ${p.name}</h2><p>Everyone else, look away. ${p.name}'s cards stay hidden until they tap below.</p><button class="btn pri">I'm ${p.name} · show my cards</button></div>`;
+    stage.appendChild(el);el.querySelector('button').onclick=()=>{el.remove();res()};el.querySelector('button').focus();
+  });
+}
+async function ensureViewer(p){
+  if(!G||!p)return;
+  if(G.multi&&viewer!==p){sheetWrap.innerHTML='';viewer=p;G.revealed=false;render();await handoff(p)}
+  viewer=p;G.revealed=true;render();
+}
+const PIP={0:'M12 3 L22 21 L2 21 Z',1:'M4 4 H20 V20 H4 Z',2:'M12 2 L21.5 8.9 L17.9 20.1 L6.1 20.1 L2.5 8.9 Z',3:'M12 2 L21 7 L21 17 L12 22 L3 17 L3 7 Z'};
+function cardHTML(c,w,cls='',trOv){
+  if(!c)return'';
+  const T=trOv!==undefined?trOv:(G?G.trump:null);
+  const tr=T!==null&&c.k==='N'&&c.n===T;
+  const cs=Math.round(w*.16);
+  const corner=c.k==='D'?`<svg width="${cs}" height="${cs}" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><path d="M12 2 L21 12 L12 22 L3 12 Z" fill="currentColor"/></svg>`:c.k==='T'?`<svg width="${cs}" height="${cs}" viewBox="0 0 24 24" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>`:c.n;
+  let mid;
+  if(c.k==='N')mid=`<div class="big">${c.n}</div><svg width="${Math.round(w*.18)}" height="${Math.round(w*.18)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[c.s]}" fill="currentColor"/></svg>`;
+  else if(c.k==='D')mid=`<svg width="${Math.round(w*.56)}" height="${Math.round(w*.45)}" viewBox="0 0 100 80" aria-hidden="true"><polygon points="10,28 28,8 72,8 90,28 50,76" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><polyline points="10,28 90,28" fill="none" stroke="currentColor" stroke-width="3"/><polyline points="28,8 38,28 50,76 62,28 72,8" fill="none" stroke="currentColor" stroke-width="3"/></svg>`;
+  else mid=`<svg width="${Math.round(w*.56)}" height="${Math.round(w*.34)}" viewBox="0 0 100 60" aria-hidden="true"><path d="M5 22 C 20 6, 40 10, 50 19 C 60 10, 80 6, 95 22 C 98 42, 80 53, 62 45 C 56 42, 44 42, 38 45 C 20 53, 2 42, 5 22 Z" fill="currentColor"/><ellipse cx="30" cy="28" rx="9" ry="6" fill="var(--cbg)"/><ellipse cx="70" cy="28" rx="9" ry="6" fill="var(--cbg)"/></svg>`;
+  const bars=[0,1,2,3].map(i=>`<i class="${i<=c.s?'on':''}"></i>`).join('');
+  const label=c.k==='D'?`${SUIT[c.s]} Diamond`:c.k==='T'?`${SUIT[c.s]} Thief`:`${SUIT[c.s]} ${c.n}`;
+  const ps=Math.round(w*.13);
+  const pip=`<svg width="${ps}" height="${ps}" viewBox="0 0 24 24" aria-hidden="true" style="display:block;margin:2px auto 0"><path d="${PIP[c.s]}" fill="currentColor"/></svg>`;
+  if(c.k!=='N')mid+=`<svg width="${Math.round(w*.2)}" height="${Math.round(w*.2)}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[c.s]}" fill="currentColor"/></svg>`;
+  return`<div class="card s${c.s} ${tr?'trump':''} ${cls}" style="--w:${w}px" role="img" aria-label="${label}"><div class="cn" style="text-align:center">${corner}${pip}</div><div class="mid">${mid}</div><div class="bars">${bars}</div></div>`;
+}
+const backHTML=w=>`<div class="back" style="--w:${w}px" role="img" aria-label="Face-down card"><svg width="${Math.round(w*.45)}" height="${Math.round(w*.36)}" viewBox="0 0 100 80" aria-hidden="true"><polygon points="10,28 28,8 72,8 90,28 50,76" fill="none" stroke="#E8B84A" stroke-width="5" stroke-linejoin="round"/></svg></div>`;
+const cardName=c=>c.k==='D'?`${SUIT[c.s]} Diamond`:c.k==='T'?`${SUIT[c.s]} Thief`:`${SUIT[c.s]} ${c.n}`;
+
+function geom(){
+  const W=stage.clientWidth,H=stage.clientHeight;
+  const top=Math.max(70,H*.1)+10,bottom=H-Math.max(232,H*.29);
+  const tw=W-24,th=bottom-top;
+  return{W,H,left:12,top,tw,th,cx:W/2,cy:top+th/2,rx:tw/2-6,ry:th/2-6,bottom};
+}
+function seatPos(g,i,n){
+  const a=(90+i*360/n)*Math.PI/180;
+  let x=g.cx+g.rx*Math.cos(a),y=g.cy+g.ry*Math.sin(a);
+  x=Math.max(40,Math.min(g.W-40,x));
+  return{x,y};
+}
+
+function render(){
+  if(histEl)histEl.refresh();
+  if(!G){layer.innerHTML='';return}
+  const g=geom(),n=G.n;
+  let h=`<div class="rail" style="left:${g.left}px;top:${g.top}px;width:${g.tw}px;height:${g.th}px;border-radius:${g.tw/2}px"><div class="felt" style="border-radius:${g.tw/2-14}px"></div></div>`;
+  h+=`<button class="ibtn" style="left:14px" aria-label="Menu" data-act="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`;
+  h+=`<button class="ibtn" style="right:66px" aria-label="Hand history" data-act="hist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>`;
+  h+=`<button class="ibtn" style="right:14px" aria-label="Standings" data-act="stand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8"/></svg></button>`;
+  h+=`<div class="pill round"><span style="font:700 14px Cinzel,serif;color:var(--gold)">${G.round?'Round '+G.round:'Draft'}</span><span style="font-size:12px;color:var(--sub)">${G.phase==='play'||G.phase==='side'||G.phase==='result'?`Trick ${G.trickNo+1} of 4`:`Ante ${G.ante||1}`}</span></div>`;
+  // seats
+  const me=meP();
+  for(const p of G.players){
+    if(p===me)continue;
+    const i=p.i,pos=seatPos(g,(p.i-me.i+n)%n,n);
+    if(!p.alive){h+=`<div class="seat out" style="left:${pos.x}px;top:${pos.y}px"><div class="av">${p.name[0]}</div><div class="plate"><b>${p.name}</b><span>Out</span></div></div>`;continue}
+    const out=G.folded&&G.folded.includes(p);
+    const ring=G.turn===p?'turn':(p.tricks?'win':'');
+    const dots=[0,1,2,3].map(k=>`<i class="${k<p.tricks?'on':''}"></i>`).join('');
+    const bh=(G.bulk&&G.bulk.has(p)?'<span class="tag" style="background:#9CC3E3">Bulkhead</span>':'')+(!out&&G.phase!=='ante'&&p.contrib?`<span class="tag" style="background:#F2E6C0">In ${p.contrib}${p.cap!=null?' · capped':''}</span>`:'');
+    const tag=bh+(p.bet?`<span class="tag">${p.bet.type==='F'?'Bet':p.bet.type==='H'?'High':'Low'} ${p.bet.amt}</span>`:(p.tw?`<span class="tag" style="background:#E8B84A">Wager ${p.tw}</span>`:''));
+    const ntag=G.online?(p.offline?'<span class="tag" style="background:#D9534F;color:#fff">Offline</span>':(p.bot||(!p.you&&!p.remote&&G.net!=='client'))?'<span class="tag" style="background:#C9C2B4">Bot</span>':''):'';
+    h+=`<div class="seat ${out?'out':''}" style="left:${pos.x}px;top:${pos.y}px"><div class="av ${ring}">${p.name[0]}<div class="tro">${p.tro}</div>${G.dealer===p.i?'<div class="dlr">D</div>':''}${G.leader===p&&!out?'<div class="lead" title="Leads the trick">▶ LEAD</div>':''}</div><div class="plate"><b>${p.name}</b><span>${out?'Fold':p.coal}</span></div><div class="dots">${dots}</div>${tag}${ntag}</div>`;
+  }
+  // centre
+  const tY=g.cy-g.ry*.22;
+  if(G.turned){
+    h+=`<div class="ctr" style="left:${g.cx}px;top:${tY}px">${cardHTML(G.turned,40)}<div class="dark">${G.trump===null?'No trump':'Trump: '+G.trump+'s'}</div>${G.lock!=null?`<div class="dark" style="color:#F2EEE7;background:#E07A3Acc">Claimed: ${SUIT[G.lock]}</div>`:''}</div>`;
+  }
+  h+=`<div class="ctr" style="left:${g.cx}px;top:${g.cy+g.ry*.12}px"><div class="pot"><button data-act="pot" class="dark" aria-label="What's at stake" style="font:700 16px Cinzel,serif;color:#F2E6C0;padding:4px 12px;border:1px solid #F2E6C055;cursor:pointer">${G.pot||0} coal ⓘ</button>${G.twLevel?`<div class="coin" aria-label="Trophy wager">+${G.twLevel}</div>`:''}</div></div>`;
+  // played cards
+  for(const e of (G.cur||[])){
+    const pos=e.p===me?{x:g.cx,y:g.cy+g.ry*.42}:(()=>{const s=seatPos(g,(e.p.i-me.i+n)%n,n);return{x:g.cx+(s.x-g.cx)*.56,y:g.cy+(s.y-g.cy)*.6}})();
+    const rot=e.p===me?0:((e.p.i*37)%17-8);
+    const lead=G.phase==='result'&&G.lastWin===e.p;
+    const fresh=!seen.has(e.card.id);seen.add(e.card.id);
+    const nb=!e.blind&&e.card.k==='N'&&e.num!==e.card.n?`<div class="nb" title="Counts as ${e.num}">=${e.num}</div>`:'';
+    h+=`<div class="tc ${fresh?'fresh':''}" style="left:${pos.x}px;top:${pos.y}px;transform:rotate(${rot}deg)">${e.blind?backHTML(60):cardHTML(e.card,60,lead?'lead':'')}${nb}</div>`;
+  }
+  const myTurnPlay=G.phase==='play'&&G.turn===me&&playResolve&&!(G.multi&&!G.revealed);
+  if(myTurnPlay&&!(G.cur||[]).some(e=>e.p===me))h+=`<div class="slot" style="left:${g.cx}px;top:${g.cy+g.ry*.42}px">Your<br>play</div>`;
+  // my plate
+  const myOut=G.folded&&G.folded.includes(me);
+  h+=`<div class="mine" style="top:${g.bottom-18}px">${G.leader===me&&!myOut?'<span class="tag" style="background:#F2C35A">▶ You lead</span>':''}<b>${me.name}</b><span>${me.coal} coal</span><span>${me.tro} Trophies</span>${!myOut&&me.contrib&&G.phase!=='ante'?`<span style="color:var(--sub)">in ${me.contrib}</span>`:''}<span style="color:var(--sub)">${myOut?'Folded':me.tricks+(me.tricks===1?' trick':' tricks')}</span>${me.bet?`<span class="tag">${me.bet.type==='F'?'Bet':me.bet.type==='H'?'High':'Low'} ${me.bet.amt}</span>`:''}${me.tw?`<span class="tag" style="background:#E8B84A">Wager ${me.tw}</span>`:''}</div>`;
+  // hand
+  const hand=me.alive?me.hand:[];const k=hand.length,cw=Math.min(76,Math.round(g.W*.19)),sp=k>1?Math.min(cw-12,(g.W-148-cw)/(k-1)):0;
+  h+=`<div class="hand" style="top:${g.bottom+24}px">`;
+  const hidden=G.multi&&!G.revealed;
+  hand.forEach((c,i)=>{
+    const o=i-(k-1)/2,x=g.cx+o*sp-cw/2,rot=o*7,y=Math.abs(o)*8,isSel=sel===c.id;
+    const ok=myTurnPlay&&(!playOpts||!playOpts.legal||playOpts.legal.some(x=>x&&x.id===c.id));
+    h+=`<button class="hc" data-card="${c.id}" ${ok?'':'disabled'} aria-label="${cardName(c)}${isSel?', selected, tap again to play':''}" style="left:${x}px;transform:translateY(${isSel?y-20:y}px) rotate(${rot}deg);${myTurnPlay&&!ok?'opacity:.45':''}">${hidden?backHTML(cw):cardHTML(c,cw,isSel?'sel':'')}</button>`;
+  });
+  h+='</div>';
+  // chips
+  const canRaise=myTurnPlay&&playOpts&&playOpts.canRaise;
+  const cy1=g.bottom+30,mx=G.maxRaise(me);
+  const chips=G.opts.midRaise?Array.from({length:mx},(_,i)=>i+1):[];
+  chips.forEach((v,i)=>{const sz=mx>2?46:54,top=cy1+i*(sz+(mx>2?6:16));h+=`<button class="chip" data-raise="${v}" style="right:10px;top:${top}px;width:${sz}px;height:${sz}px" ${canRaise?'':'disabled'} aria-label="Raise ${v} coal">+${v}</button>`});
+  if(chips.length)h+=`<div class="clab" style="right:2px;top:${cy1+(mx>2?150:128)}px">Raise</div>`;
+  if(G.opts.abilities&&me.alive){
+    G.abilityStatus(me).forEach((a,i)=>{
+      const top=cy1+i*74,cls=a.state==='passive'?'passive':a.state==='cool'?'':a.usable&&myTurnPlay?'ready go':a.state==='ready'?'ready':'';
+      h+=`<button class="med ${cls}" data-ab="${a.name}" style="left:10px;top:${top}px" aria-label="${a.name}: ${a.usable&&myTurnPlay?'tap to use':a.why}">${a.code}${a.state==='cool'?`<span class="cdn">${a.rounds}</span>`:''}</button><div class="mlab" style="left:-1px;top:${top+56}px">${a.name}</div>`;
+    });
+  }
+  // prompt
+  let pr='',go=false;
+  if(myTurnPlay){go=true;pr=sel!==null?'Tap the card again to play it':(G.lock!=null&&me.hand.some(c=>c.s===G.lock)?`Your turn · you must play ${SUIT[G.lock]}`:canRaise?'Your turn · raise with a chip, or tap a card':'Your turn · tap a card to play')}
+  else if(G.turn&&G.turn!==me)pr=`${G.turn.name} is thinking…`;
+  else if(G.phase==='result')pr='Collecting the trick…';
+  else if(G.multi&&!G.revealed)pr=`${me.name}'s cards are hidden`;
+  else if(myOut)pr='You folded · watching this round';
+  else pr=netWaiting()||'Waiting…';
+  h+=`<div class="prompt ${go?'go':''}">${pr}</div>`;
+  layer.innerHTML=h;
+}
+
+layer.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.act==='menu')return openMenu();
+  if(b.dataset.act==='hist')return openHistory();
+  if(b.dataset.act==='stand')return openStandings();
+  if(b.dataset.ab)return abilityTap(b.dataset.ab);
+  if(b.dataset.act==='pot')return openStakes();
+  if(b.dataset.raise&&playResolve&&playOpts&&playOpts.canRaise){const r=playResolve;playResolve=null;sel=null;r({type:'raise',amt:+b.dataset.raise});return}
+  if(b.dataset.card&&playResolve){
+    const id=+b.dataset.card;
+    if(sel===id){const c=meP().hand.find(x=>x.id===id);const r=playResolve;playResolve=null;sel=null;r({type:'play',card:c})}
+    else{sel=id;render()}
+  }
+});
+addEventListener('resize',()=>render());
+
+function floatAt(text,cls){
+  const g=geom(),d=document.createElement('div');d.className='float '+cls;d.textContent=text;
+  d.style.left=g.cx+'px';d.style.top=(g.bottom-60)+'px';stage.appendChild(d);setTimeout(()=>d.remove(),1700);
+}
+function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>toastEl.style.opacity=0,1900)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms*speed));
+
+function handStrip(){
+  const me=G&&(G.actor||meP());if(!me||!me.alive||!me.hand.length)return'';
+  const tr=G.trump===null?'No trump':`Trump <b>${G.trump}s</b>`;
+  return`<div class="mini"><div class="lab">Your hand · ${tr} · ${me.tricks} trick${me.tricks===1?'':'s'} won</div><div class="cards">${me.hand.map(c=>cardHTML(c,44)).join('')}</div></div>`;
+}
+function sheet(html,bind,opts={}){
+  const inGame=!!G&&!opts.plain;
+  return new Promise(res=>{
+    const top=inGame?`<div class="sh-top"><span class="small">${opts.label||'Your decision'}</span><span class="shbtns">${G.hist&&G.hist.length?`<button class="grab" data-histb aria-label="Hand history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>`:''}<button class="grab" data-hide aria-label="Hide this to see the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>See table</button></span></div>${opts.noHand?'':handStrip()}`:'';
+    sheetWrap.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">${top}${html}</div></div>`;
+    const scrim=sheetWrap.querySelector('.scrim'),el=sheetWrap.querySelector('.sheet');
+    const done=v=>{sheetWrap.innerHTML='';res(v)};
+    el.addEventListener('click',e=>{
+      if(e.target.closest('[data-histb]')){e.stopPropagation();openHistory();return}
+      if(!e.target.closest('[data-hide]'))return;
+      e.stopPropagation();scrim.classList.add('col');
+      const b=document.createElement('button');b.className='reopen';b.textContent='Back to your decision';
+      b.onclick=()=>{scrim.classList.remove('col');b.remove()};scrim.appendChild(b);b.focus({preventScroll:true});
+    },true);
+    bind(el,done);
+    const f=el.querySelector('.btn')||el.querySelector('button');if(f)f.focus({preventScroll:true});
+  });
+}
+function choice(title,text,btns,opts={}){
+  const col=btns.length>3?' col':'';
+  return sheet(`<h2>${title}</h2>${text?`<p>${text}</p>`:''}<div class="row${col}">${btns.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}" ${b.disabled?'disabled':''}>${b.label}</button>`).join('')}</div>`,
+    (el,done)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&!b.disabled)done(btns[+b.dataset.i].v)}),opts);
+}
+function pickCardsSheet(title,text,cards,min,max){
+  let chosen=new Set();
+  return sheet(`<h2>${title}</h2><p>${text}</p><div class="pcards">${cards.map((c,i)=>`<button data-c="${i}" aria-label="${cardName(c)}">${cardHTML(c,62)}</button>`).join('')}</div>
+    <p class="small" id="pc-n" style="text-align:center">${min===max?`Pick ${min}`:`Pick ${min?min+' to ':'up to '}${max}`}</p>
+    <div class="row">${min===0?'<button class="btn" data-skip>Skip</button>':''}<button class="btn pri" data-ok ${min>0?'disabled':''}>Confirm</button></div>`,
+    (el,done)=>el.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.c!=null){const i=+b.dataset.c;if(chosen.has(i))chosen.delete(i);else{if(max===1)chosen.clear();if(chosen.size<max)chosen.add(i)}
+        el.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',chosen.has(+x.dataset.c)));
+        el.querySelector('[data-ok]').disabled=!(chosen.size>=min&&chosen.size<=max)}
+      if('skip' in b.dataset)done([]);
+      if('ok' in b.dataset&&!b.disabled)done([...chosen].map(i=>cards[i]));
+    }));
+}
+async function abilityTap(name){
+  if(!G||sheetWrap.innerHTML)return;
+  const me=meP(),st=G.abilityStatus(me).find(a=>a.name===name);if(!st)return;
+  const head=`<div class="dcard"><b>${name}</b><span class="meta">${({turn:'On your turn',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'})[st.t]}${st.t!=='passive'?` · ${st.cost?st.cost+' coal':'free'} · cooldown ${st.cd}`:''}</span><p style="margin:0">${st.d}</p></div>`;
+  if(st.usable&&playResolve){
+    const go=await sheet(`${head}<div class="row"><button class="btn" data-n>Not now</button><button class="btn pri" data-y>Use ${name}</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-y]'))done(true);if(e.target.closest('[data-n]'))done(false)}),{plain:true});
+    if(go&&playResolve){const r=playResolve;playResolve=null;sel=null;r({type:'ability',name})}
+  }else{
+    await sheet(`${head}<p><b>${st.why}</b></p><div class="row"><button class="btn pri" data-y>OK</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-y]'))done()}),{plain:true});
+  }
+}
+
+const UI={
+  render:()=>render(),toast:t=>{toast(t);hostToast(t)},wait,
+  confirm:(g,t,x,yes,no)=>choice(t,x,[{label:no,v:false},{label:yes,v:true,cls:'pri'}]),
+  choose:(g,t,x,opts)=>choice(t,x,opts.map(o=>({label:o.label,v:o.v,disabled:o.disabled,cls:o.v==null?'':'emb'}))),
+  pickPlayer:(g,t,x,list,skip)=>choice(t,x,list.map(o=>({label:o.label,v:o.p,cls:'emb'})).concat(skip?[{label:'Skip',v:null}]:[])),
+  pickCards:(g,t,x,cards,min,max)=>cards.length?pickCardsSheet(t,x,cards,min,max):Promise.resolve([]),
+  reveal:(g,t,x,cards)=>sheet(`<h2>${t}</h2><p>${x}</p><div class="cards">${cards.map(c=>`<figure class="flip">${cardHTML(c,70)}</figure>`).join('')}</div><div class="row"><button class="btn pri" data-ok>OK</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-ok]'))done()})),
+  draft(g,offer){
+    let chosen=new Set();
+    const tl={turn:'On your turn',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
+    return sheet(`<h2>Draft your abilities</h2><p>Pick 2 of these 3. You keep them all game.</p>
+      ${offer.map((a,i)=>`<button class="dcard" data-a="${i}"><b>${a}</b><span class="meta">${tl[AB[a].t]}${AB[a].t!=='passive'?` · ${AB[a].cost?AB[a].cost+' coal':'free'} · cooldown ${AB[a].cd}`:''}</span><p style="margin:0">${AB[a].d}</p></button>`).join('')}
+      <div class="row"><button class="btn pri" data-ok disabled>Keep these 2</button></div>`,
+      (el,done)=>el.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b)return;
+        if(b.dataset.a!=null){const i=+b.dataset.a;if(chosen.has(i))chosen.delete(i);else if(chosen.size<2)chosen.add(i);
+          el.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('on',chosen.has(+x.dataset.a)));el.querySelector('[data-ok]').disabled=chosen.size!==2}
+        if('ok' in b.dataset&&!b.disabled)done([...chosen].map(i=>offer[i]));
+      }),{label:'Before the first deal',noHand:true});
+  },
+  trophyRaise:g=>choice(`${g.multi?g.actor.name+': make':'Make'} a Trophy wager?`,`You have the fewest Trophies, so you get first chance. Stake 1 Trophy and this round is worth +1 more.`,[{label:'Pass',v:false},{label:'Wager 1 Trophy',v:true,cls:'pri'}]),
+  trophyCall:(g,r)=>choice(`${g.nm(r)} made a Trophy wager`,'Stake 1 Trophy to compete for the extra Trophy, or stay out and still play for coal.',[{label:'Stay out',v:false},{label:'Call · stake 1',v:true,cls:'pri'}]),
+  trophyReraise:g=>choice('Re-raise the Trophy wager?','Stake a second Trophy to make the round worth +2. Everyone in the wager must match or go all in.',[{label:'No',v:false},{label:'Re-raise',v:true,cls:'pri'}]),
+  trophyMatch:(g,q)=>choice(`${q.name} re-raised the wager`,'Stake a second Trophy to stay in for +2. If you don\'t, you stay in at +1 only.',[{label:'Stay at +1',v:false},{label:'Match · stake 1',v:true,cls:'pri'}]),
+  bet(g,{toCall,canRaise,pot,maxRaise,half,raiser,canary,hardhat,escape}){
+    const me=g.actor||g.players[0];
+    const raises=Array.from({length:maxRaise},(_,i)=>i+1);
+    if(toCall<=0)return choice('Your bet',`Pot is ${pot} coal. You have ${me.coal} coal.`,[{label:'Check',v:{act:'check'}}].concat(raises.map(a=>({label:`Raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||!g.canReach(me,a)}))));
+    const cost=half?Math.ceil(toCall/2):toCall,can=g.canReach(me,cost);
+    const btns=[{label:escape?'Fold':'Fold',v:{act:'fold'}},{label:`Call ${cost}${half?' (Canary half price)':''}`,v:{act:'call'},cls:'pri',disabled:!can}]
+      .concat(raises.map(a=>({label:`Re-raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||!g.canReach(me,toCall+a)})));
+    if(canary)btns.push({label:'Canary · peek, then call at half price',v:{act:'canary'},cls:'emb'});
+    if(hardhat)btns.push({label:'Hard Hat · stay in without calling',v:{act:'hardhat'},cls:'emb'});
+    if(escape)btns.push({label:'Escape Tunnel · fold and take your coal back',v:{act:'escape'},cls:'emb'});
+    return choice(`${raiser&&raiser!==me?raiser.name+' raised · call':'Call'} ${cost} coal?`,`Pot is ${pot} coal. Fold and you're out of this round${me.tw?' and lose your Trophy-wager stake':''}.${!can?' You can\'t cover this call.':''}`,btns);
+  },
+  sideBet(g,{folded,max:mxAllowed,hardhat}){
+    const me=g.actor||g.players[0];if(me.coal<1)return Promise.resolve(null);let hh=false;
+    const payTxt=()=>`${type==='F'?'Bet':type==='H'?'Highest':'Lowest'} ${amt} → win ${sbPay(type,amt,g.n)} coal`;
+    let type=folded?'F':'H',amt=Math.min(2,me.coal),tgt=null;const max=Math.min(mxAllowed||5,me.coal);
+    const opts=folded?g.active.map(p=>`<button class="btn" data-t="${p.i}">${p.name} (${p.tricks})</button>`).join(''):'';
+    return sheet(`<h2>Side bet · trick ${g.trickNo+1}</h2><p>${folded?'You folded, but you can still bet on who wins this trick.':'Bet that your card will be the Highest or the Lowest in this trick. You must win with a number card: a Diamond or Thief never wins a side bet. Ties lose.'} Highest is the long shot and pays more.</p>
+      ${folded?`<div class="row">${opts}</div>`:`<div class="row"><button class="btn on" data-ty="H">Highest</button><button class="btn" data-ty="L">Lowest</button></div>`}
+      <div class="step"><button data-d="-1" aria-label="Less">−</button><b id="amt">${amt}</b><button data-d="1" aria-label="More">+</button></div>
+      <p id="pay" style="text-align:center;font-weight:700;color:var(--gold)">${payTxt()}</p>
+      ${hardhat&&!folded?'<button class="opt" data-hh><span class="bx"></span><span>Protect with Hard Hat<small>Lose at most 1 coal if this bet loses (free, cooldown 3)</small></span></button>':''}
+      <div class="row"><button class="btn" data-skip>Skip</button><button class="btn pri" data-go ${folded?'disabled':''}>Place bet</button></div>`,
+      (el,done)=>el.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b)return;
+        if(b.dataset.ty){type=b.dataset.ty;el.querySelectorAll('[data-ty]').forEach(x=>x.classList.toggle('on',x===b))}
+        if(b.dataset.t){tgt=+b.dataset.t;el.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('[data-go]').disabled=false}
+        if(b.dataset.d){amt=Math.max(1,Math.min(max,amt+ +b.dataset.d));el.querySelector('#amt').textContent=amt}
+        el.querySelector('#pay').textContent=payTxt();
+        if('hh' in b.dataset){hh=!hh;b.classList.toggle('on',hh);b.querySelector('.bx').textContent=hh?'✓':''}
+        if('skip' in b.dataset)done(null);
+        if('go' in b.dataset&&!b.disabled)done({type,amt,target:tgt,hh});
+      }));
+  },
+  trickResult(g,{w,results,card}){
+    const me=meP();
+    const mine=results.find(r=>r.p===me);
+    const head=w?`<div class="win">${cardHTML(card,46)}<h3>${g.nm(w)==='You'?'You win':w.name+' wins'} the trick</h3></div>`:`<h3>Tied at the top</h3><p class="small" style="text-align:center">Nobody wins this trick.</p>`;
+    const what=r=>r.bet.type==='F'?`bet ${r.bet.amt} on ${r.target.name}`:`${r.bet.type==='H'?'Highest':'Lowest'} ${r.bet.amt}`;
+    const rows=results.map(r=>`<li class="${r.p===me?'me':''}"><span class="ic ${r.won?'up':'dn'}">${r.won?'✓':'✕'}</span><span><b>${g.nm(r.p)}</b> · ${what(r)}${r.special?'<br><span class="small">Diamond/Thief can\'t win a side bet</span>':''}${r.note?`<br><span class="small">${r.note}</span>`:''}</span><span class="d ${r.won?'up':'dn'}">${r.delta>0?'+':'−'}${Math.abs(r.delta)}</span></li>`).join('');
+    const tricks=`Tricks: ${g.active.map(p=>`${g.nm(p)} ${p.tricks}`).join(' · ')}`;
+    const nxt=g.trickNo<3&&g.leader?`<p style="text-align:center;margin:0;font-weight:700;color:var(--gold)">▶ ${g.nm(g.leader)==='You'?'You lead':g.leader.name+' leads'} the next trick${w?'':' (tie: same leader)'}</p>`:'';
+    return new Promise(res=>{
+      const el=document.createElement('div');el.className='res';
+      el.innerHTML=`<div class="box" role="dialog" aria-live="polite">${head}${results.length?`<div class="small">Side bets</div><ul>${rows}</ul>`:''}<p class="small" style="text-align:center">${tricks}</p>${nxt}<button class="btn pri" style="flex:none">Continue</button></div>`;
+      stage.appendChild(el);
+      let t=null;const close=()=>{clearTimeout(t);el.remove();if(mine)floatAt(mine.delta>0?`+${mine.delta} coal`:`−${-mine.delta} coal`,mine.delta>0?'up':'dn');res()};
+      el.querySelector('button').onclick=close;
+      if(!mine)t=setTimeout(close,2600*speed);
+    });
+  },
+  tiebreak(g,{tie,w}){
+    return new Promise(async res=>{
+      const top=tie[0].p.tricks;
+      const el=document.createElement('div');el.className='tb';el.setAttribute('role','dialog');el.setAttribute('aria-live','polite');
+      el.innerHTML=`<button class="skip">Skip</button><h2>Tiebreaker!</h2><p class="sub">${tie.map(x=>x.p.name).join(', ')} are tied on ${top} trick${top===1?'':'s'}.<br>Their unplayed cards decide it.</p>
+        <div class="row2">${tie.map((x,i)=>`<figure data-i="${i}"><div class="fc"><div class="in"><div class="b">${backHTML(86)}</div><div class="f">${cardHTML(x.card,86)}</div></div></div><figcaption>${x.p.name}</figcaption></figure>`).join('')}</div>
+        <div class="ann-slot" style="min-height:70px"></div>`;
+      stage.appendChild(el);
+      let skip=false;const S=ms=>new Promise(r=>setTimeout(r,skip?0:ms*Math.max(speed,.5)));
+      const finish=()=>{
+        el.querySelectorAll('.fc').forEach(f=>f.classList.add('flip'));
+        const wc=tie.find(x=>x.p===w).card,dp=tie.some(x=>x.card.k==='D');
+        const why=wc.k==='T'&&dp?'The Thief steals the Diamond!':wc.k==='D'?'A Diamond beats every number card.':(g.trump!==null&&wc.k==='N'&&wc.n===g.trump)?`A trump ${g.trump} beats plain numbers.`:'Highest card wins · suit breaks any tie.';
+        el.querySelectorAll('figure').forEach(f=>f.classList.add(tie[+f.dataset.i].p===w?'won':'lose'));
+        el.querySelector('.ann-slot').innerHTML=`<div class="ann"><b>${g.nm(w)==='You'?'You win':w.name+' wins'} the tiebreaker!</b><span>${why}</span><button class="btn pri" style="margin-top:10px;min-width:200px">Continue</button></div>`;
+        el.querySelector('.ann button').onclick=()=>{el.remove();res()};el.querySelector('.ann button').focus();
+        el.querySelector('.skip').remove();
+      };
+      el.querySelector('.skip').onclick=()=>{skip=true};
+      await S(1100);
+      const figs=[...el.querySelectorAll('.fc')];
+      for(const f of figs){
+        if(skip)break;
+        f.classList.add('wob');await S(550);f.classList.remove('wob');
+        f.classList.add('flip');await S(1300);
+      }
+      await S(900);
+      finish();
+    });
+  },
+  play(g,opts){return new Promise(r=>{playResolve=r;playOpts=opts;sel=null;render()})},
+  async summary(g,{w,pot,tie,early,twWin,twGain}){
+    if(w===meP())floatAt(`+${pot} coal`,'up');
+    const rows=[...g.players].filter(p=>p.alive).map(p=>`<tr class="${p===meP()?'me':''}"><td>${p===w?'★ ':''}${p.name}${g.folded.includes(p)?' · folded':''}</td><td class="n">${g.folded.includes(p)?'–':p.tricks}</td><td class="n">${p.coal}</td><td class="n">${p.tro}</td></tr>`).join('');
+    const tieHTML=tie?`<p>Tied on tricks · tiebreaker cards revealed:</p><div class="cards">${tie.map((x,i)=>`<figure class="flip" style="animation-delay:${i*.15}s">${cardHTML(x.card,64,x.p===w?'lead':'')}<figcaption>${x.p.name}</figcaption></figure>`).join('')}</div>`:'';
+    const note=early?`Everyone else folded.`:'';
+    const tw=twWin?` ${g.nm(twWin)} also won the Trophy wager (+${twGain}).`:'';
+    await sheet(`<h2>${g.nm(w)==='You'?'You win the round!':w.name+' wins the round'}</h2><p>${note} ${g.nm(w)==='You'?'You take':w.name+' takes'} the ${pot}-coal pot and 1 Trophy.${tw}</p>${tieHTML}
+      <table class="tbl"><tr><td class="small">Player</td><td class="n small">Tricks</td><td class="n small">Coal</td><td class="n small">Trophies</td></tr>${rows}</table>
+      <p class="small">First to ${g.target} Trophies${g.opts.coalWin?` or ${g.coalTarget} coal`:''} wins · round ${g.round} of 20 max</p><div class="row"><button class="btn pri" data-c>Next round</button></div>`,
+      (el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{label:'Round over',noHand:true});
+    seen=new Set();
+  },
+  async youOut(g){await choice(g.multi?'Everyone at the phone is out':'You\'re out of the mine','No human players are left. The bots will finish the game.',[{label:'Watch fast',v:1,cls:'pri'}]);speed=.25},
+  async gameOver(g,{winner,why}){
+    const rows=[...g.players].sort((a,b)=>b.tro-a.tro||b.coal-a.coal).map(p=>`<tr class="${p===meP()?'me':''}"><td>${p.name}${p.alive?'':' · out'}</td><td class="n">${p.tro}</td><td class="n">${p.coal}</td></tr>`).join('');
+    const why2=why==='collapse'?'The mine collapsed after round 20.':why==='last'?'Last miner standing.':why==='coal'?`Cornered the coal: ${g.coalTarget} or more.`:`Reached ${g.target} Trophies.`;
+    await sheet(`<h2>${g.nm(winner)==='You'?'You win the game!':winner.name+' wins the game'}</h2><p>${why2}</p><table class="tbl"><tr><td class="small">Player</td><td class="n small">Trophies</td><td class="n small">Coal</td></tr>${rows}</table><div class="row"><button class="btn pri" data-c>Play again</button></div>`,
+      (el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{label:'Game over',noHand:true});
+    showSetup();
+  }
+};
+
+const OPT_LABELS=[['abilities','Abilities','Draft 2 abilities each before the first deal'],['side','Side bets','Bet Highest or Lowest before each trick'],['wager','Trophy wager','Stake Trophies to make a round worth more'],['midRaise','Raises in tricks 2 and 3','Raise on your turn mid-round'],['coalWin','Coal win','First to 14 × players in coal wins'],['smart','Smart bots','Bots read their odds and save tiebreaker cards']];
+function loadOpts(){let o={...DEFAULT_OPTS};try{const j=JSON.parse(localStorage.getItem('dt-opts')||'null');if(j)o={...o,...j}}catch(e){}o.pool=(o.pool||[]).filter(a=>AB[a]);if(!o.pool.length)o.pool=Object.keys(AB);return o}
+function saveOpts(o){try{localStorage.setItem('dt-opts',JSON.stringify(o))}catch(e){}}
+const tl={turn:'On your turn',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
+const RAW={};
+for(const m of ['trophyRaise','trophyCall','trophyReraise','trophyMatch','bet','sideBet','play','confirm','choose','pickPlayer','pickCards','reveal','draft']){
+  const f=UI[m];RAW[m]=f;
+  UI[m]=async(g,...a)=>{const p=g.actor||g.players.find(x=>x.you);if(g.online&&Net.role==='host'&&p&&p.remote)return remoteAsk(p,m,a);await ensureViewer(p);try{return await f(g,...a)}finally{if(G&&G.multi){G.revealed=false;render()}}};
+}
+for(const m of ['trickResult','tiebreak','summary','gameOver']){const f=UI[m];RAW[m]=f;UI[m]=(g,...a)=>g.online&&Net.role==='host'?hostShow(m,a,()=>f(g,...a)):f(g,...a)}
+function openStakes(){
+  if(!G||sheetWrap.innerHTML)return;
+  const inRound=G.active||[];
+  const rows=G.players.filter(p=>p.alive).map(p=>{
+    const st=inRound.includes(p)?(p.cap!=null?'In · capped by Hard Hat':'In'):(G.folded||[]).includes(p)?'Folded':'Out';
+    const bet=p.bet?`${p.bet.type==='F'?'on '+G.players[p.bet.target].name:p.bet.type==='H'?'Highest':'Lowest'} ${p.bet.amt}`:'–';
+    return`<tr class="${p===meP()?'me':''}"><td>${p.name}<br><span class="small">${st}</span></td><td class="n">${p.contrib||0}</td><td class="n">${p.tw||'–'}</td><td class="n">${bet}</td></tr>`}).join('');
+  const tw=inRound.filter(p=>p.tw);
+  sheet(`<h2>What's at stake</h2><p>The round winner takes the <b>${G.pot||0}-coal pot</b> and 1 Trophy.${G.twLevel&&tw.length?` The best finisher among ${tw.map(p=>p.name).join(', ')} also gets their Trophy stake back plus ${G.twLevel}.`:''} Side bets settle after each trick.</p>
+    <table class="tbl"><tr><td class="small">Player</td><td class="n small">Coal in pot</td><td class="n small">Trophy wager</td><td class="n small">Side bet</td></tr>${rows}</table>
+    <div class="row"><button class="btn pri" data-c>Close</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{plain:true});
+}
+function openStandings(){
+  if(!G||sheetWrap.innerHTML)return;
+  const rows=[...G.players].sort((a,b)=>b.tro-a.tro||b.coal-a.coal).map(p=>{
+    const ab=G.opts.abilities?`<br><span class="small">${p.abil.map(a=>{const l=(p.cd[a]||0)-G.round;return a+(AB[a].t==='passive'?'':l>0?` (${l})`:' ✓')}).join(' · ')}</span>`:'';
+    return`<tr class="${p===meP()?'me':''}"><td>${p.name}${p.you&&G.multi?' · at the phone':''}${p.alive?'':' · out'}${ab}</td><td class="n">${p.tro}</td><td class="n">${p.coal}</td></tr>`}).join('');
+  sheet(`<h2>Standings</h2><p>First to ${G.target} Trophies${G.opts.coalWin?` or ${G.coalTarget} coal`:''} wins. The mine collapses after round 20.${G.opts.abilities?' Abilities show ✓ when ready, or rounds left.':''}</p><table class="tbl"><tr><td class="small">Player</td><td class="n small">Trophies</td><td class="n small">Coal</td></tr>${rows}</table><div class="row"><button class="btn pri" data-c>Close</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{plain:true});
+}
+function abilityRef(){return`<details><summary>All abilities</summary><ul>${Object.entries(AB).map(([n,a])=>`<li><b>${n}</b> · ${tl[a.t]}${a.t!=='passive'?`, ${a.cost?a.cost+' coal':'free'}, cooldown ${a.cd}`:''}. ${a.d}</li>`).join('')}</ul></details>`}
+let histEl=null;
+function openHistory(){
+  if(!G||histEl)return;
+  const el=document.createElement('div');el.className='learn hist';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Hand history');
+  stage.appendChild(el);histEl=el;
+  const prev=document.activeElement;
+  const close=()=>{el.remove();histEl=null;if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true})};
+  const me=()=>G.actor||meP();
+  const nm=p=>G.nm(p);
+  const sbt=b=>b.type==='F'?`on ${b.target?nm(b.target):'?'}`:b.type==='H'?'Highest':'Lowest';
+  const ev=a=>a.length?`<ul class="hev">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+  const trick=(t,live)=>{
+    const plays=t.plays.map(e=>{
+      const face=e.blind?backHTML(40):cardHTML(e.card,40,'',t.trump);
+      const win=t.w&&t.w===e.p&&!e.gone;
+      const tag=e.gone?'folded':win?'won':(!e.blind&&e.card.k==='N'&&e.num!==e.card.n?'→ '+e.num:'');
+      return`<div class="hp ${e.gone?'gone':''} ${win?'win':''}">${face}<span>${nm(e.p)}</span>${tag?`<em>${tag}</em>`:''}</div>`}).join('')||'<span class="small">No cards yet</span>';
+    const res=t.done?(t.w?`<b class="up">${nm(t.w)} won</b>`:'<b>Tie · nobody won</b>'):'<b class="now">In progress</b>';
+    const bets=t.bets.length?`<ul class="hev">${t.bets.map(b=>`<li>${nm(b.p)} bet ${b.amt} ${sbt(b)} · ${b.won?`<span class="up">won${b.delta>0?' +'+b.delta:''}</span>`:`<span class="dn">lost${b.special?' (not a number card)':''}</span>`}</li>`).join('')}</ul>`:'';
+    return`<div class="htrick ${live?'live':''}"><div class="hth"><span>Trick ${t.no} · ${nm(t.leader)} led</span>${res}</div><div class="hplays">${plays}</div>${bets}${ev(t.ev)}</div>`;
+  };
+  const seen=r=>{
+    const all=r.tricks.flatMap(t=>t.plays).filter(e=>!e.blind);
+    const tc=r.turned;
+    const D=all.filter(e=>e.card.k==='D').length+(tc&&tc.k==='D'?1:0);
+    const T=all.filter(e=>e.card.k==='T').length+(tc&&tc.k==='T'?1:0);
+    const tr=r.trump===null?null:all.filter(e=>e.card.k==='N'&&e.card.n===r.trump).length;
+    return`<div class="seen"><div><b>${D}</b>/4<small>Diamonds seen</small></div><div><b>${T}</b>/4<small>Thieves seen</small></div>${tr===null?'':`<div><b>${tr}</b>/4<small>${r.trump}s played</small></div>`}</div>`;
+  };
+  const round=(r,cur)=>{
+    const you=me(),dealt=you&&r.dealt.get(you);
+    const head=`<div class="hmeta">${cardHTML(r.turned,36,'',null)}<span>${r.trump===null?'No trump number':`<b>${r.trump}s</b> are trump`}<br><small>Ante ${r.ante} · ${r.players.length} players</small></span></div>`;
+    const deal=dealt&&cur?`<div class="small">You were dealt</div><div class="hdeal">${dealt.map(c=>cardHTML(c,34,'',r.trump)).join('')}</div>`:'';
+    const pre=r.pre.length?`<div class="small">Before trick 1</div>${ev(r.pre)}`:'';
+    const tr=[...r.tricks].map(t=>trick(t,cur&&!t.done)).reverse().join('');
+    const e=r.end;
+    const end=e?`<div class="hend"><b>${nm(e.w)} won the round</b> · ${e.pot} coal + 1 Trophy${e.early?' (everyone else folded)':''}${e.tie?`<div class="hdeal" style="margin-top:6px">${e.tie.map(x=>`<div class="hp ${x.p===e.w?'win':''}">${cardHTML(x.card,34,'',r.trump)}<span>${nm(x.p)}</span></div>`).join('')}</div><small>Decided by tiebreaker cards</small>`:''}${e.twWin?`<br><small>Trophy wager: ${nm(e.twWin)} +${e.twGain}</small>`:''}</div>`:'';
+    return head+(cur?seen(r):'')+deal+(r.post.length?ev(r.post):'')+end+tr+pre;
+  };
+  const draw=()=>{
+    const h=G.hist,last=h[h.length-1];
+    const st=el.scrollTop;
+    el.innerHTML=`<div class="lwrap"><div class="lhead"><button class="lback" data-x aria-label="Close history">✕</button><h2>Hand history</h2></div>
+      ${!last?'<p>Nothing has been played yet.</p>':`<section class="hround"><h3>Round ${last.round} · ${last.end?'finished':'now'}</h3>${round(last,true)}</section>
+      ${h.slice(0,-1).reverse().map(r=>`<details class="hround"><summary>Round ${r.round} · ${r.end?nm(r.end.w)+' won':'no winner'}</summary>${round(r,false)}</details>`).join('')}`}
+      <div class="row"><button class="btn pri" data-x>Back</button></div></div>`;
+    el.scrollTop=st;
+  };
+  el.refresh=()=>{if(!G){close();return}const open=[...el.querySelectorAll('details[open] summary')].map(d=>d.textContent);draw();el.querySelectorAll('details').forEach(d=>{if(open.includes(d.querySelector('summary').textContent))d.open=true})};
+  el.addEventListener('click',e=>{if(e.target.closest('[data-x]'))close()});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  draw();el.querySelector('[data-x]').focus({preventScroll:true});
+}
+function openMenu(){
+  if(sheetWrap.innerHTML)return;
+  const dark=document.documentElement.dataset.theme!=='light';
+  const on=G?OPT_LABELS.filter(([k])=>G.opts[k]).map(([,l])=>l).join(' · '):'';
+  sheet(`<h2>Menu</h2>
+    <div class="row"><button class="btn ${dark?'on':''}" data-th="dark">Dark</button><button class="btn ${dark?'':'on'}" data-th="light">Light</button></div>
+    <div class="row"><button class="btn ${speed===1?'on':''}" data-sp="1">Normal speed</button><button class="btn ${speed!==1?'on':''}" data-sp="0.45">Fast bots</button></div>
+    ${on?`<p class="small">This game: ${on}</p>`:''}
+    ${rulesHTML()}${abilityRef()}
+    <div class="row"><button class="btn" data-learn>Learn to play</button></div>
+    <div class="row"><button class="btn" data-new>New game</button><button class="btn pri" data-c>Back to table</button></div>`,
+    (el,done)=>el.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.th){document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem('dt-theme',b.dataset.th)}catch(x){}el.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b));render()}
+      if(b.dataset.sp){speed=+b.dataset.sp;try{localStorage.setItem('dt-speed',speed)}catch(x){}el.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))}
+      if('new' in b.dataset){done();location.reload()}
+      if('learn' in b.dataset){done();openLearn(()=>{try{localStorage.setItem('dt-practice','1')}catch(x){}location.reload()})}
+      if('c' in b.dataset)done();
+    }),{plain:true});
+}
+function rulesHTML(){return`<details><summary>Rules in a minute</summary><ul>
+<li>Each round: pay the ante, get 5 cards. The turned-up card sets trump: one number higher (15 → 1).</li>
+<li>Play 4 tricks. Strongest card wins: a Thief (only if a Diamond is in the trick) › Diamond › trump number › higher number. Equal plain numbers tie and nobody wins.</li>
+<li>Most tricks wins the coal pot and 1 Trophy. Tied? Your unplayed 5th card is your tiebreaker.</li>
+<li>Bet before trick 1, and raise on your turn in tricks 2 and 3. Folding removes your card from the trick.</li>
+<li>Side bets before each trick: your card will be Highest or Lowest. With only 2 players left in the hand, they can't side-bet; folded players still can. Only a number card can win a side bet. Ties lose. Highest pays more than Lowest, and both pay more at bigger tables.</li>
+<li>Out of coal? A Trophy melts into 5 coal. First to the Trophy target wins, or to the coal target if Coal win is on.</li></ul></details>`}
+
+function showSetup(){
+  if(Net.role)netLeave();
+  G=null;viewer=null;render();let n=6,hn=1;const o=loadOpts();
+  let names=['You','Player 2','Player 3','Player 4','Player 5','Player 6','Player 7','Player 8','Player 9','Player 10'];
+  try{const j=JSON.parse(localStorage.getItem('dt-names')||'null');if(Array.isArray(j))names=j.concat(names.slice(j.length))}catch(e){}
+  const nameInputs=()=>Array.from({length:hn},(_,i)=>`<input type="text" data-nm="${i}" maxlength="10" value="${(names[i]||'').replace(/[&<>"']/g,'')}" aria-label="Player ${i+1} name" autocomplete="off">`).join('');
+  const optRow=([k,l,d])=>`<button class="opt ${o[k]?'on':''}" data-o="${k}"><span class="bx">${o[k]?'✓':''}</span><span><b>${l}</b><small>${d}</small></span></button>`;
+  const abRow=a=>`<button class="opt ${o.pool.includes(a)?'on':''}" data-p="${a}"><span class="bx">${o.pool.includes(a)?'✓':''}</span><span>${a}</span></button>`;
+  sheet(`<h1 class="title">Diamonds<br>&amp; Thieves</h1><p style="text-align:center">A miner's card game · you against bots</p>
+    <button class="tile learnbtn" data-online><span class="num">⇄</span><span><b>Play online with friends</b><small>Host a game or join one with a code</small></span></button>
+    <button class="tile learnbtn" data-learn><span class="num">?</span><span><b>New here? Learn to play</b><small>Short interactive lessons, then a practice game</small></span></button>
+    <div class="small" style="text-align:center">Players at the table</div>
+    <div class="step"><button data-d="-1" aria-label="Fewer players">−</button><b id="np">${n}</b><button data-d="1" aria-label="More players">+</button></div>
+    <div class="small" style="text-align:center">People playing on this phone <span id="hlab">${hn===1?'(just you)':'(pass and play)'}</span></div>
+    <div class="step"><button data-h="-1" aria-label="Fewer people">−</button><b id="nh">${hn}</b><button data-h="1" aria-label="More people">+</button></div>
+    <div id="names" style="display:flex;flex-direction:column;gap:6px">${nameInputs()}</div>
+    <p class="small" style="text-align:center;margin-top:-6px" id="botlab">${n-hn} bot${n-hn===1?'':'s'} fill the other seats</p>
+    <div class="small">Play with</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${OPT_LABELS.map(optRow).join('')}</div>
+    <details id="poolbox" ${o.abilities?'':'hidden'}><summary>Choose abilities (<span id="pc">${o.pool.length}</span> of ${Object.keys(AB).length})</summary>
+      <div class="row" style="margin:8px 0"><button class="btn" data-all>All</button><button class="btn" data-none>None</button></div>
+      <div class="abgrid">${Object.keys(AB).map(abRow).join('')}</div>
+      <p class="small">Each player is offered 3 of the ticked abilities and keeps 2.</p>
+    </details>
+    ${rulesHTML()}
+    <div class="row"><button class="btn pri" data-go>Deal me in</button></div>`,
+    (el,done)=>{
+      const sync=()=>{
+        el.querySelectorAll('[data-o]').forEach(b=>{const on=!!o[b.dataset.o];b.classList.toggle('on',on);b.querySelector('.bx').textContent=on?'✓':''});
+        el.querySelectorAll('[data-p]').forEach(b=>{const on=o.pool.includes(b.dataset.p);b.classList.toggle('on',on);b.querySelector('.bx').textContent=on?'✓':''});
+        el.querySelector('#pc').textContent=o.pool.length;el.querySelector('#poolbox').hidden=!o.abilities;
+        el.querySelector('[data-go]').disabled=o.abilities&&o.pool.length<2;
+      };
+      el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+        const keep=()=>el.querySelectorAll('[data-nm]').forEach(x=>names[+x.dataset.nm]=x.value);
+        const upd=()=>{keep();el.querySelector('#np').textContent=n;el.querySelector('#nh').textContent=hn;el.querySelector('#names').innerHTML=nameInputs();el.querySelector('#hlab').textContent=hn===1?'(just you)':'(pass and play)';el.querySelector('#botlab').textContent=`${n-hn} bot${n-hn===1?'':'s'} fill the other seats`};
+        if(b.dataset.d){n=Math.max(3,Math.min(10,n+ +b.dataset.d));hn=Math.min(hn,n);upd()}
+        if(b.dataset.h){hn=Math.max(1,Math.min(n,hn+ +b.dataset.h));upd()}
+        if(b.dataset.o){o[b.dataset.o]=!o[b.dataset.o];sync()}
+        if(b.dataset.p){const a=b.dataset.p;o.pool=o.pool.includes(a)?o.pool.filter(x=>x!==a):[...o.pool,a];sync()}
+        if('all' in b.dataset){o.pool=Object.keys(AB);sync()}
+        if('none' in b.dataset){o.pool=[];sync()}
+        if('learn' in b.dataset)openLearn(()=>done({practice:true}));
+        if('online' in b.dataset)done({online:true});
+        if('go' in b.dataset&&!b.disabled){
+          el.querySelectorAll('[data-nm]').forEach(x=>names[+x.dataset.nm]=x.value);
+          const list=[];for(let i=0;i<hn;i++){let v=(names[i]||'').trim().slice(0,10)||`Player ${i+1}`;while(list.includes(v))v+='+';list.push(v)}
+          try{localStorage.setItem('dt-names',JSON.stringify(names.slice(0,10)))}catch(e){}
+          saveOpts(o);done(list)}});
+      sync();
+    },{plain:true}).then(name=>{
+      if(speed<1&&speed!==.45)speed=1;
+      if(name&&name.practice)return startPractice();
+      if(name&&name.online)return onlineMenu();
+      viewer=null;G=new Game(n,UI,name,o);viewer=G.players[0];render();G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+    });
+}
+// ---------------- Learn to play hub ----------------
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const C=(k,n,s)=>({id:Math.random(),k,n,s});
+const PL=['Platinum','Gold','Silver','Bronze'];
+const LESSONS=[
+ {id:'cards',title:'The cards',mins:2,steps:[
+  {html:()=>`<p>The deck has <b>68 cards</b>: four metal suits numbered 1 to 15, plus 4 Diamonds and 4 Thieves.</p>
+   <div class="lrow">${[3,2,1,0].map(s=>cardHTML(C('N',12,s),64,'',null)).join('')}</div>
+   <p>The metals rank <b>Platinum › Gold › Silver › Bronze</b>. Two ways to tell them apart besides colour:</p>
+   <ul><li><b>Shape:</b> the more sides, the higher the suit. Platinum is a hexagon (6), Gold a pentagon (5), Silver a square (4), Bronze a triangle (3).</li>
+   <li><b>Rank bars</b> along the bottom: 4 lit for Platinum, down to 1 for Bronze.</li></ul>`},
+  {html:()=>`<div class="lrow">${cardHTML(C('D',0,2),70,'',null)}${cardHTML(C('T',0,0),70,'',null)}</div>
+   <p>The <b>Diamond</b> (diamond shape in its corner) beats every number card.</p>
+   <p>The <b>Thief</b> (circle in its corner) is the weakest card in the game, unless a Diamond is in the same trick. Then the Thief steals it and wins.</p>
+   <p>Diamonds and Thieves have suits too, shown under the picture. The suit only matters when two of them meet.</p>`},
+  {quiz:{type:'pick',prompt:'Tap the highest-ranked suit.',trump:null,cards:[C('N',7,1),C('N',7,3),C('N',7,0),C('N',7,2)],answer:1,explain:'Platinum is the top suit: the hexagon, with all 4 rank bars lit.'}},
+ ]},
+ {id:'trump',title:'The trump number',mins:2,steps:[
+  {html:()=>`<p>After the deal, one card is turned face up. It sets the <b>trump number</b> for the round: <b>one higher</b> than the card shown.</p>
+   <div class="lrow">${cardHTML(C('N',8,2),64,'',null)}<span class="arrow">→</span><div class="tbig">9s<br><small>are trump</small></div></div>
+   <p>Any card of the trump number, in any suit, beats every plain number card, even a 15. A turned 15 makes 1 the trump number.</p>
+   <p>If a Diamond or Thief is turned, there's no trump number that round, and suit breaks every tie.</p>`},
+  {quiz:{type:'mcq',prompt:'A 12 is turned face up. What is the trump number?',options:['12','13','11'],answer:1,explain:'Trump is always one higher than the turned card.'}},
+  {quiz:{type:'mcq',prompt:'A 15 is turned face up. What is the trump number?',options:['16','15','1'],answer:2,explain:'There is no 16, so it wraps around to 1.'}},
+ ]},
+ {id:'tricks',title:'Winning a trick',mins:4,steps:[
+  {html:()=>`<p>Each round is <b>4 tricks</b>. Everyone plays one card, and the strongest card wins the trick. There's no need to follow suit: play anything.</p>
+   <ol class="rank"><li><b>Thief</b>, only if a Diamond is in the trick</li><li><b>Diamond</b></li><li><b>Trump number</b> (higher suit wins between trumps)</li><li><b>Higher number</b></li><li><b>Thief</b> with no Diamond: weakest card</li></ol>
+   <p>If the top two cards are equal plain numbers, they <b>tie</b> and nobody wins the trick.</p>`},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the card that wins this trick.',trump:9,cards:[C('N',12,2),C('N',7,1),C('N',10,0)],explain:'No trump, Diamond or Thief was played, so the highest number wins.'}},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the winner.',trump:9,cards:[C('N',15,3),C('N',9,0),C('N',13,2)],explain:'A trump 9 beats every plain number, even a Platinum 15.'}},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the winner.',trump:9,cards:[C('N',9,3),C('D',0,1),C('N',14,2)],explain:'A Diamond beats every number card, trump included.'}},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the winner.',trump:9,cards:[C('D',0,2),C('N',15,3),C('T',0,0)],explain:'The Thief steals the Diamond. With a Diamond in the trick, the Thief is the strongest card.'}},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the winner.',trump:9,cards:[C('T',0,3),C('N',4,0),C('N',6,1)],explain:'No Diamond here, so the Thief is the weakest card. The 6 wins.'}},
+  {quiz:{type:'pick',prompt:'9s are trump. Tap the winner, or say nobody wins.',trump:9,cards:[C('N',12,3),C('N',12,0),C('N',5,2)],none:true,explain:'The two 12s are equal plain numbers, so they tie at the top and nobody wins the trick.'}},
+ ]},
+ {id:'round',title:'Rounds & the tiebreaker',mins:3,steps:[
+  {html:()=>`<ol class="flow"><li>Everyone pays the <b>ante</b> into the coal pot.</li><li>You're dealt <b>5 cards</b>, and the trump card is turned.</li><li>Betting, then <b>4 tricks</b>. Whoever won the last trick leads the next one.</li><li>Most tricks wins the <b>coal pot and 1 Trophy</b>.</li></ol>
+   <p>You hold 5 cards but play only 4. The one you never play is your <b>tiebreaker</b>. You don't pick it in advance: it's whatever is left after trick 4.</p>
+   <p>If players tie for most tricks, they flip their tiebreakers. Ranking is the same, but <b>suit breaks every tie</b> here, so someone always wins.</p>`},
+  {quiz:{type:'pick',prompt:'Tiebreaker! 9s are trump. Tap the winning card.',trump:9,strict:true,cards:[C('N',14,2),C('N',14,3),C('N',6,1)],explain:'Equal 14s, but in a tiebreaker suit decides: Platinum beats Gold.'}},
+  {quiz:{type:'mcq',prompt:'Trick 4: someone already played a Thief, so a Diamond would just get stolen. You hold a Diamond and a 3. Which card should you play?',options:['The Diamond','The 3'],answer:1,explain:'Play the 3 and keep the Diamond as your tiebreaker, where it beats almost anything.'}},
+ ]},
+ {id:'betting',title:'Coal & betting',mins:3,steps:[
+  {html:()=>`<p><b>Coal</b> is your money. Everyone starts with 20 coal and 2 <b>Trophies</b>.</p>
+   <ul><li>The <b>ante</b> rises: 1 coal for rounds 1–4, then 2, 3 and 4.</li>
+   <li><b>Raises</b> are 1 or 2 coal. Each betting window allows one raise and one re-raise. Call, re-raise or fold.</li>
+   <li>You can bet before trick 1, and <b>raise on your turn in tricks 2 and 3</b>, after seeing the cards played before you.</li>
+   <li><b>Folding</b> takes you out of the round. If you'd already played a card this trick, it leaves the table, which can change who wins.</li>
+   <li>Out of coal? <b>Melt a Trophy into 5 coal.</b> You're knocked out only with no coal and no Trophies.</li></ul>`},
+  {html:()=>`<p>The <b>Trophy wager</b> makes a round worth more. The player with the fewest Trophies gets first chance to stake 1 Trophy, and others may call. One re-raise makes it +2.</p>
+   <p>The best finisher among the callers gets their stake back plus the bonus. The other callers lose their stakes. You can stay out of the wager and still play for coal.</p>
+   <p class="tip">Tip: tap the pot during a game to see exactly what everyone has in.</p>`},
+  {quiz:{type:'mcq',prompt:'You played a Diamond in trick 3, then folded when someone raised. What happens to your Diamond?',options:['It still wins the trick','It leaves the trick, as if never played','It becomes your tiebreaker'],answer:1,explain:'Folding removes your card from the trick. That can hand the trick to someone else.'}},
+ ]},
+ {id:'side',title:'Side bets',mins:3,steps:[
+  {html:()=>`<p>Before each trick you may bet <b>1–5 coal</b> that your card will be the <b>Highest</b> or the <b>Lowest</b> in the trick. The bank pays winners.</p>
+   <ul><li>You must win with a <b>number card</b>. A Diamond or Thief never wins a side bet.</li><li><b>Ties lose.</b></li>
+   <li>With only <b>2 players left</b> in the hand, they can't side-bet. Folded players still can, on who wins the trick.</li></ul>
+   <p>Highest is the long shot, so it pays more. Both pay more at bigger tables. Try it:</p>
+   <div class="calc"><div class="step"><button data-cp="-1" aria-label="Fewer players">−</button><b id="cpn">6</b><button data-cp="1" aria-label="More players">+</button></div><div class="small" style="text-align:center">players at the table</div>
+   <div class="row"><button class="btn on" data-ct="H">Highest</button><button class="btn" data-ct="L">Lowest</button></div>
+   <div class="step"><button data-ca="-1" aria-label="Less">−</button><b id="cpa">3</b><button data-ca="1" aria-label="More">+</button></div>
+   <p id="cpo" class="big-out"></p></div>`,
+   bind:el=>{let n=6,t='H',a=3;const up=()=>{el.querySelector('#cpn').textContent=n;el.querySelector('#cpa').textContent=a;el.querySelector('#cpo').textContent=`${t==='H'?'Highest':'Lowest'} ${a} → win ${sbPay(t,a,n)} coal`;el.querySelectorAll('[data-ct]').forEach(b=>b.classList.toggle('on',b.dataset.ct===t))};
+     el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cp)n=Math.max(3,Math.min(10,n+ +b.dataset.cp));if(b.dataset.ca)a=Math.max(1,Math.min(5,a+ +b.dataset.ca));if(b.dataset.ct)t=b.dataset.ct;up()});up()}},
+  {quiz:{type:'mcq',prompt:'You bet Lowest and play a Thief. No Diamond appears, so your Thief is the lowest card. Do you win the bet?',options:['Yes','No'],answer:1,explain:'Only a number card can win a side bet, so a Thief always loses it.'}},
+ ]},
+ {id:'abilities',title:'Abilities',mins:3,steps:[
+  {html:()=>`<p>With abilities on, everyone is offered 3 ability cards before the first deal and keeps 2 for the whole game.</p>
+   <ul><li><b>On your turn:</b> tap the glowing medallion on the left of your hand.</li><li><b>After you play</b>, <b>before trick 1</b> and <b>Instant</b> abilities pop up when they apply.</li><li><b>Passive</b> ones are always on.</li></ul>
+   <p>Most abilities cost coal, and all have a <b>cooldown</b> in rounds. A number on a medallion shows how many rounds until it's ready. <b>Cave-In</b> can cancel almost any ability as it's used.</p>`},
+  {html:()=>`<p>Swipe through all 22:</p><div class="abscroll">${Object.entries(AB).map(([n,a])=>`<div class="dcard"><b>${n}</b><span class="meta">${tl[a.t]}${a.t!=='passive'?` · ${a.cost?a.cost+' coal':'free'} · cooldown ${a.cd}`:''}</span><p style="margin:0">${a.d}</p></div>`).join('')}</div>`},
+ ]},
+ {id:'win',title:'Winning the game',mins:2,steps:[
+  {html:()=>`<p>Win the game in any of three ways:</p>
+   <ul><li><b>Reach the Trophy target:</b> 10 Trophies with 3–4 players, 9 with 5–6, 8 with 7–8, 7 with 9–10.</li>
+   <li><b>Corner the coal</b> (if Coal win is on): hold 14 × the number of players in coal at the end of a round. That's 84 coal at 6 players.</li>
+   <li><b>The mine collapses</b> after round 20: most Trophies wins, and coal breaks a tie.</li></ul>
+   <p>A game runs about 30–60 minutes depending on how many play.</p>`},
+  {quiz:{type:'mcq',prompt:'You\'re playing with 8 players. How many Trophies win the game?',options:['10','8','7'],answer:1,explain:'7–8 players play to 8 Trophies.'}},
+ ]},
+];
+
+function judgeAnswer(q){
+  const es=q.cards.map((c,i)=>window.DT.ent({i},c));
+  const {w}=window.DT.judge(es,q.trump,!!q.strict,null);
+  return w?w.i:'none';
+}
+function openLearn(onPractice){
+  const done=new Set(LS('dt-learn')||[]);
+  const el=document.createElement('div');el.className='learn';stage.appendChild(el);
+  const close=()=>el.remove();
+  const hub=()=>{
+    const k=LESSONS.filter(l=>done.has(l.id)).length;
+    el.innerHTML=`<div class="lwrap"><div class="lhead"><button class="lback" data-x aria-label="Close">✕</button><h2>Learn to play</h2></div>
+      <p class="sub">${k===LESSONS.length?'All lessons done! You\'re ready for a real game.':`${k} of ${LESSONS.length} lessons done · about 20 minutes in all`}</p>
+      <div class="lbar"><i style="width:${k/LESSONS.length*100}%"></i></div>
+      <div class="tiles">${LESSONS.map((l,i)=>`<button class="tile ${done.has(l.id)?'done':''}" data-l="${i}"><span class="num">${done.has(l.id)?'✓':i+1}</span><span><b>${l.title}</b><small>${l.mins} min</small></span></button>`).join('')}
+      <button class="tile prac" data-p><span class="num">▶</span><span><b>Practice game</b><small>3 players · easy bots · no abilities</small></span></button></div></div>`;
+    el.scrollTop=0;
+  };
+  const lesson=(li,si=0)=>{
+    const L=LESSONS[li],st=L.steps[si],last=si===L.steps.length-1;
+    let body='',ok=!st.quiz;
+    if(st.quiz){const q=st.quiz;
+      if(q.type==='pick')body=`<p class="qp">${q.prompt}</p><div class="lrow pick">${q.cards.map((c,i)=>`<button data-pk="${i}" aria-label="${cardName(c)}">${cardHTML(c,68,'',q.trump)}</button>`).join('')}</div>${q.none?'<div class="row"><button class="btn" data-pk="none">Nobody wins</button></div>':''}`;
+      else body=`<p class="qp">${q.prompt}</p><div class="row col">${q.options.map((o,i)=>`<button class="btn" data-mc="${i}">${o}</button>`).join('')}</div>`;
+      body+=`<div class="fb" aria-live="polite"></div>`;
+    }else body=st.html();
+    el.innerHTML=`<div class="lwrap"><div class="lhead"><button class="lback" data-h aria-label="Back to lessons">‹</button><h2>${L.title}</h2></div>
+      <div class="dots2">${L.steps.map((_,i)=>`<i class="${i<=si?'on':''}"></i>`).join('')}</div>
+      <div class="lbody">${body}</div>
+      <div class="row lnav">${si>0?'<button class="btn" data-prev>Back</button>':''}<button class="btn pri" data-next ${ok?'':'disabled'}>${last?(li<LESSONS.length-1?'Next lesson':'Finish'):'Next'}</button></div></div>`;
+    el.scrollTop=0;
+    if(st.bind)st.bind(el.querySelector('.lbody'));
+    el.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if('h' in b.dataset){hub();el.onclick=hubClick;return}
+      if('prev' in b.dataset)return lesson(li,si-1);
+      if('next' in b.dataset&&!b.disabled){
+        if(!last)return lesson(li,si+1);
+        done.add(L.id);LS('dt-learn',[...done]);
+        if(li<LESSONS.length-1)return lesson(li+1,0);
+        hub();el.onclick=hubClick;return;
+      }
+      if(st.quiz&&(b.dataset.pk!=null||b.dataset.mc!=null)){
+        const q=st.quiz,ans=q.type==='pick'?String(judgeAnswer(q)):String(q.answer);
+        const got=q.type==='pick'?b.dataset.pk:b.dataset.mc;
+        const right=got===ans,fb=el.querySelector('.fb');
+        el.querySelectorAll('[data-pk],[data-mc]').forEach(x=>x.classList.remove('right','wrong'));
+        b.classList.add(right?'right':'wrong');
+        if(right){const t=el.querySelector(`[data-pk="${ans}"],[data-mc="${ans}"]`);if(t)t.classList.add('right')}
+        fb.innerHTML=right?`<b class="up">Right!</b> ${q.explain}`:`<b class="dn">Not quite.</b> Try again.`;
+        if(right)el.querySelector('[data-next]').disabled=false;
+      }
+    };
+  };
+  const hubClick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if('x' in b.dataset)return close();
+    if(b.dataset.l!=null)return lesson(+b.dataset.l,0);
+    if('p' in b.dataset){close();onPractice&&onPractice()}
+  };
+  hub();el.onclick=hubClick;
+}
+// ---------------- Online play (host runs the game; friends join by code) ----------------
+const ABK=Object.keys(AB);
+const Net={roomP:null,named:null,role:null,code:null,name:null,tok:null,peers:[],offs:[],
+  seq:0,ask:null,show:null,pending:null,toasts:[],tid:0,cardReg:new Map(),pubT:null,lobby:[],conn:new Set(),waitingFor:null,started:false,
+  last:{ask:0,show:0,toast:0},seat:null,mirror:null,ev:{},cards:new Map(),queue:Promise.resolve(),curAsk:null,cancel:null,hostGone:null,AS:null};
+try{Net.tok=localStorage.getItem('dt-tok');if(!Net.tok){Net.tok=Math.random().toString(36).slice(2,12);localStorage.setItem('dt-tok',Net.tok)}}catch(e){Net.tok=Math.random().toString(36).slice(2,12)}
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bytes=s=>new TextEncoder().encode(s).length;
+
+function getRoom(){
+  if(!Net.roomP){
+    const c=window.claude;
+    const p=c&&typeof c.use==='function'?c.use('room').catch(()=>null):Promise.resolve(null);
+    Net.roomP=Promise.race([p,new Promise(r=>setTimeout(()=>r(null),20000))]);
+  }
+  return Net.roomP;
+}
+function genCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function netLeave(){
+  for(const f of Net.offs)try{f()}catch(e){}
+  Net.offs=[];
+  if(Net.named)Net.named.leave().catch(()=>{});
+  Object.assign(Net,{named:null,role:null,code:null,peers:[],ask:null,show:null,pending:null,toasts:[],lobby:[],conn:new Set(),waitingFor:null,started:false,
+    last:{ask:0,show:0,toast:0},seat:null,mirror:null,ev:{},curAsk:null,cancel:null,hostGone:null,AS:null});
+  clearTimeout(Net.pubT);Net.pubT=null;netBar();
+}
+
+// ---- serialization ----
+function serCard(c){if(!c)return null;Net.cardReg.set(c.id,c);return[c.id,c.k,c.n,c.s]}
+function ser(v){
+  if(v==null)return null;
+  if(Array.isArray(v))return v.map(ser);
+  if(typeof v==='object'){
+    if('hand' in v&&'abil' in v)return{$p:v.i};
+    if('k' in v&&'s' in v&&'id' in v)return{$c:serCard(v)};
+    if(v instanceof Map||v instanceof Set)return null;
+    const o={};for(const k of Object.keys(v)){if(typeof v[k]!=='function')o[k]=ser(v[k])}return o;
+  }
+  return typeof v==='function'?null:v;
+}
+function des(v,P,C){
+  if(v==null)return v;
+  if(Array.isArray(v))return v.map(x=>des(x,P,C));
+  if(typeof v==='object'){
+    if('$p' in v)return P(v.$p);
+    if('$c' in v)return C(v.$c);
+    const o={};for(const k of Object.keys(v))o[k]=des(v[k],P,C);return o;
+  }
+  return v;
+}
+function cardObj(a){
+  if(!a)return null;
+  const [id,k,n,s]=a;const c=Net.cards.get(id);
+  if(c&&c.k===k&&c.n===n&&c.s===s)return c;
+  const o={id,k,n,s};Net.cards.set(id,o);return o;
+}
+
+// ---- host ----
+function publishHost(now){
+  if(Net.role!=='host'||!Net.named)return;
+  if(now){clearTimeout(Net.pubT);Net.pubT=null;doPub();return}
+  if(Net.pubT)return;
+  Net.pubT=setTimeout(()=>{Net.pubT=null;doPub()},120);
+}
+function doPub(){
+  const o={role:'host',name:Net.name,started:Net.started,lobby:Net.started?null:Net.lobby.map(x=>x.name),
+    seats:Net.started&&G?G.players.filter(p=>p.remote).map(p=>[p.tok,p.i]):null,
+    st:Net.started&&G?serState():null,ask:Net.ask,show:Net.show,toasts:Net.toasts};
+  let s=JSON.stringify(o);
+  if(bytes(s)>3900&&o.st){o.st.h=null;s=JSON.stringify(o)}
+  if(bytes(s)>3900&&o.toasts.length>2){o.toasts=o.toasts.slice(-2);s=JSON.stringify(o)}
+  if(bytes(s)>4000)console.warn('Online state too large',bytes(s));
+  Net.named.presence(o).catch(e=>console.warn('presence',e&&e.code));
+}
+function serState(){
+  const g=G,ix=p=>p?p.i:-1;
+  const st={n:g.n,r:g.round,ph:g.phase,tn:g.trickNo||0,an:g.ante||1,pot:g.pot||0,tw:g.twLevel||0,tr:g.trump===undefined?null:g.trump,tc:serCard(g.turned),lk:g.lock==null?null:g.lock,
+    tg:g.target,ct:g.coalTarget,dl:g.dealer,ld:ix(g.leader),lw:ix(g.lastWin),tu:ix(g.turn),
+    o:[g.opts.abilities,g.opts.side,g.opts.wager,g.opts.midRaise,g.opts.coalWin].map(x=>x?1:0),
+    P:g.players.map(p=>[p.name,p.coal,p.tro,p.alive?1:0,p.tricks,p.tw,p.bet?[p.bet.type,p.bet.amt,p.bet.target==null?-1:p.bet.target,p.bet.hh?1:0]:0,
+      p.abil.map(a=>ABK.indexOf(a)),Object.entries(p.cd).map(([a,r])=>[ABK.indexOf(a),r]),p.contrib||0,p.cap==null?null:p.cap,p.hand.length,
+      p.remote?(Net.conn.has(p.tok)?2:1):p.you?3:0]),
+    A:(g.active||[]).map(ix),F:(g.folded||[]).map(ix),B:[...(g.bulk||[])].map(ix),
+    C:(g.cur||[]).map(e=>[e.p.i,e.blind?null:serCard(e.card),e.num,e.gone?1:0]),
+    H:{},AS:{},h:serHist()};
+  for(const p of g.players)if(p.remote){
+    st.H[p.i]=p.hand.map(serCard);
+    if(g.opts.abilities&&g.round>0)st.AS[p.i]=g.abilityStatus(p).map(a=>[a.state[0],a.usable?1:0,a.rounds||0]);
+  }
+  return st;
+}
+function serHist(){
+  const r=G.hrec;if(!r)return null;
+  return{r:r.round,a:r.ante,tc:serCard(r.turned),tr:r.trump,np:r.players.length,
+    t:r.tricks.map(t=>[t.no,t.leader.i,t.done?(t.w?t.w.i:-1):-2,t.trump,t.plays.map(e=>[e.p.i,e.blind?null:serCard(e.card),e.num,e.gone?1:0]),
+      t.bets.map(b=>[b.p.i,b.type,b.amt,b.won?1:0,b.delta,b.special?1:0,b.target?b.target.i:-1])]),
+    e:r.end?[r.end.w.i,r.end.pot,r.end.tie?r.end.tie.map(x=>[x.p.i,serCard(x.card)]):0,r.end.early?1:0,r.end.twWin?r.end.twWin.i:-1,r.end.twGain||0]:0};
+}
+function hostPeers(){
+  const fr=Net.peers.filter(pe=>!pe.isMe&&pe.presence&&pe.presence.role==='p'&&typeof pe.presence.tok==='string');
+  Net.conn=new Set(fr.map(pe=>pe.presence.tok));
+  if(!Net.started){
+    for(const pe of fr)if(!Net.lobby.some(x=>x.tok===pe.presence.tok)&&Net.lobby.length<9)Net.lobby.push({tok:pe.presence.tok,name:cleanName(pe.presence.name)||'Friend'});
+    Net.lobby=Net.lobby.filter(x=>Net.conn.has(x.tok));
+    if(Net.onLobby)Net.onLobby();
+  }else if(G){
+    for(const p of G.players)if(p.remote)p.offline=!Net.conn.has(p.tok);
+    checkAnswers();
+    render();
+  }
+  publishHost();
+}
+function hostCardRef(a){
+  if(!Array.isArray(a))return null;
+  return Net.cardReg.get(a[0])||null;
+}
+function checkAnswers(){
+  const pd=Net.pending;if(!pd)return;
+  for(const pe of Net.peers){
+    const pr=pe.presence;
+    if(pr&&pr.role==='p'&&pr.tok===pd.p.tok&&pr.ans&&pr.ans.id===pd.id){
+      let v;
+      try{v=des(pr.ans.v,i=>G.players[i]||null,hostCardRef)}catch(e){v=undefined}
+      finishAsk(sanitize(pd.m,pd.a,pd.p,v));return;
+    }
+  }
+}
+function finishAsk(v){const pd=Net.pending;if(!pd)return;Net.pending=null;Net.ask=null;netBar();publishHost(true);pd.res(v)}
+function remoteAsk(p,m,a){
+  const id=++Net.seq;
+  Net.ask={id,s:p.i,m,a:ser(a)};publishHost(true);
+  return new Promise(res=>{Net.pending={id,p,m,a,res,t0:Date.now()};netBar();checkAnswers()});
+}
+function hostShow(m,a,local){
+  const id=++Net.seq;Net.show={id,m,a:ser(a)};publishHost(true);
+  const acks=new Promise(res=>{
+    const t0=Date.now();
+    const iv=setInterval(()=>{
+      if(!G||!G.online){clearInterval(iv);res();return}
+      const pend=G.players.filter(p=>p.remote&&Net.conn.has(p.tok)&&!Net.peers.some(pe=>pe.presence&&pe.presence.tok===p.tok&&pe.presence.ack>=id));
+      if(!pend.length||Date.now()-t0>30000){clearInterval(iv);Net.waitingFor=null;netBar();res()}
+      else{Net.waitingFor=pend;netBar()}
+    },300);
+  });
+  let localDone=false;
+  return Promise.all([Promise.resolve(local()).then(v=>{localDone=true;netBar();return v}),acks]).then(r=>r[0]);
+}
+function hostToast(t){
+  if(Net.role!=='host'||!Net.started)return;
+  Net.toasts.push([++Net.tid,String(t)]);if(Net.toasts.length>5)Net.toasts.shift();publishHost();
+}
+function botTakeover(p){
+  p.remote=false;p.you=false;p.offline=false;p.smart=true;
+  toast(`A bot plays for ${p.name} now`);
+  const pd=Net.pending;if(pd&&pd.p===p)finishAsk(sanitize(pd.m,pd.a,p,undefined));
+  if(!G.players.some(q=>q.remote))publishHost(true);
+  render();
+}
+function defaultAnswer(m,a,p){
+  switch(m){
+    case 'bet':return{act:a[0].toCall>0?(G.canReach(p,a[0].toCall)?'call':'fold'):'check'};
+    case 'play':{const L=G.legal(p);let c=null;try{c=G.choose(p,p.bet)}catch(e){}return{type:'play',card:L.includes(c)?c:L[0]}}
+    case 'sideBet':return null;
+    case 'choose':{const o=a[2].find(x=>!x.disabled&&x.v!=null)||a[2][0];return o?o.v:null}
+    case 'pickPlayer':return a[3]?null:(a[2][0]&&a[2][0].p);
+    case 'pickCards':return a[2].slice(0,a[3]||0);
+    case 'draft':return a[0].slice(0,2);
+    case 'reveal':return undefined;
+    default:return false;
+  }
+}
+function sanitize(m,a,p,v){
+  const D=()=>defaultAnswer(m,a,p);
+  try{
+    switch(m){
+      case 'bet':{if(!v||!['check','call','fold','raise','canary','hardhat','escape'].includes(v.act))return D();
+        if(v.act==='raise'){const amt=Math.floor(+v.amt);if(!(amt>=1&&amt<=G.maxRaise(p)))return D();return{act:'raise',amt}}return{act:v.act}}
+      case 'play':{if(!v)return D();
+        if(v.type==='play')return G.legal(p).includes(v.card)?{type:'play',card:v.card}:D();
+        if(v.type==='raise'){const amt=Math.floor(+v.amt);return amt>=1&&amt<=G.maxRaise(p)?{type:'raise',amt}:D()}
+        if(v.type==='ability')return p.abil.includes(v.name)?{type:'ability',name:v.name}:D();return D()}
+      case 'sideBet':{if(v==null)return null;const amt=Math.floor(+v.amt);const max=Math.min((a[0]&&a[0].max)||5,p.coal);
+        if(!['H','L','F'].includes(v.type)||!(amt>=1&&amt<=max))return null;
+        if(v.type==='F'&&!(Number.isInteger(v.target)&&G.players[v.target]))return null;
+        return{type:v.type,amt,target:v.type==='F'?v.target:null,hh:!!v.hh}}
+      case 'confirm':case 'trophyRaise':case 'trophyCall':case 'trophyReraise':case 'trophyMatch':return v===true;
+      case 'choose':{const o=a[2].find(x=>x.v===v&&!x.disabled);return o?o.v:(v==null&&a[2].some(x=>x.v==null)?null:D())}
+      case 'pickPlayer':{if(v==null)return a[3]?null:D();return a[2].some(x=>x.p===v)?v:D()}
+      case 'pickCards':{if(!Array.isArray(v))return D();const ok=[...new Set(v)].filter(c=>a[2].includes(c));return ok.length>=a[3]&&ok.length<=a[4]?ok:D()}
+      case 'draft':{if(!Array.isArray(v))return D();const ok=[...new Set(v)].filter(x=>a[0].includes(x));return ok.length===2?ok:D()}
+      default:return v;
+    }
+  }catch(e){return D()}
+}
+
+// ---- client ----
+function clientPeers(){
+  const host=Net.peers.find(pe=>pe.presence&&pe.presence.role==='host');
+  if(!host){
+    if(!Net.hostGone)Net.hostGone=Date.now();
+    netBar();if(Net.onWait)Net.onWait(null);return;
+  }
+  Net.hostGone=null;
+  const pr=host.presence;
+  Net.askSeat=pr.ask?pr.ask.s:null;
+  if(!pr.started){netBar();if(Net.onWait)Net.onWait(pr);return}
+  if(Net.seat==null){
+    const s=(pr.seats||[]).find(x=>x[0]===Net.tok);
+    if(!s){if(Net.onWait)Net.onWait(pr,'started');return}
+    Net.seat=s[1];
+  }
+  if(!pr.st)return;
+  const first=!Net.mirror;
+  buildMirror(pr.st);
+  if(first){if(Net.onWait)Net.onWait(pr,'go');sheetWrap.innerHTML='';G=Net.mirror;viewer=G.players[Net.seat];seen=new Set()}
+  for(const [id,t] of pr.toasts||[])if(id>Net.last.toast){Net.last.toast=id;clientEv(t);toast(t)}
+  if(pr.show&&pr.show.id>Net.last.show){const sh=pr.show;Net.last.show=sh.id;Net.queue=Net.queue.then(()=>clientShow(sh))}
+  if(Net.curAsk&&(!pr.ask||pr.ask.id!==Net.curAsk)&&Net.cancel)Net.cancel();
+  if(pr.ask&&pr.ask.s===Net.seat&&pr.ask.id>Net.last.ask){const a=pr.ask;Net.last.ask=a.id;Net.queue=Net.queue.then(()=>clientAsk(a))}
+  netBar();render();
+}
+const mP=i=>Net.mirror&&i>=0?Net.mirror.players[i]||null:null;
+const escRaw=v=>typeof v==='string'?v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):Array.isArray(v)?v.map(escRaw):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,escRaw(x)])):v;
+const desC=v=>des(escRaw(v),mP,cardObj);
+const cleanName=s=>String(s==null?'':s).replace(/[<>&"'`]/g,'').trim().slice(0,10);
+async function clientAsk(a){
+  if(!Net.mirror||a.id!==Net.last.ask)return;
+  const M=Net.mirror,me=M.players[Net.seat];
+  Net.curAsk=a.id;M.actor=me;
+  const cancelP=new Promise(r=>{Net.cancel=()=>{Net.cancel=null;sheetWrap.innerHTML='';playResolve=null;sel=null;render();r(CANCEL)}});
+  let v;
+  try{v=await Promise.race([RAW[a.m](M,...desC(a.a)),cancelP])}catch(e){console.error(e);v=null}
+  Net.cancel=null;
+  if(v===CANCEL||Net.curAsk!==a.id||!Net.named)return;
+  Net.curAsk=null;
+  Net.named.presence({ans:{id:a.id,v:ser(v)}}).catch(()=>{});
+}
+const CANCEL={};
+async function clientShow(sh){
+  if(!Net.mirror)return;
+  if(sh.m==='gameOver'&&Net.named)await Net.named.presence({ack:sh.id}).catch(()=>{});
+  try{await RAW[sh.m](Net.mirror,...desC(sh.a))}catch(e){console.error(e)}
+  if(Net.named)Net.named.presence({ack:sh.id}).catch(()=>{});
+}
+function clientEv(t){
+  const M=Net.mirror;if(!M)return;
+  const k=['side','play','result'].includes(M.phase)?M.trickNo:(M.hist.find(x=>x.round===M.round)||{tricks:[]}).tricks.length?'post':'pre';
+  (Net.ev[`${M.round}:${k}`]||(Net.ev[`${M.round}:${k}`]=[])).push(esc(t));
+}
+const evFor=(r,k)=>Net.ev[`${r}:${k}`]||(Net.ev[`${r}:${k}`]=[]);
+function buildMirror(st){
+  let M=Net.mirror;
+  if(!M){
+    M=Object.create(window.DT.Game.prototype);
+    Object.assign(M,{online:true,me:Net.seat,players:[],ui:UI,hist:[],armed:new Set(),dynUsed:new Set(),won:new Map(),deck:{length:0},ctx:null,net:'client'});
+    M.nm=p=>p?(p.i===M.me?'You':p.name):'';M.nmL=p=>p?(p.i===M.me?'you':p.name):'';
+    M.abilityStatus=p=>{
+      if(!p||p.i!==M.me)return[];
+      const as=Net.AS||[];
+      return p.abil.map((name,k)=>{
+        const a=AB[name],base={name,code:a.code,cost:a.cost,cd:a.cd,d:a.d,t:a.t},s=as[k]||['r',0,0];
+        if(a.t==='passive')return{...base,state:'passive',usable:false,why:'Always on.'};
+        if(s[0]==='c')return{...base,state:'cool',rounds:s[2],usable:false,why:`Ready in ${s[2]} round${s[2]>1?'s':''}.`};
+        if(s[0]==='w')return{...base,state:'wait',usable:false,why:'Not enough coal.'};
+        if(a.t!=='turn')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
+        return{...base,state:'ready',usable:!!s[1],why:s[1]?'':'Use it on your turn, when it applies.'};
+      });
+    };
+    Net.mirror=M;
+  }
+  const P=i=>i>=0?M.players[i]:null;
+  st.P.forEach((a,i)=>{
+    const p=M.players[i]||(M.players[i]={i,hand:[],abil:[],cd:{},bet:null});
+    p.name=cleanName(a[0])||'Player';p.coal=a[1];p.tro=a[2];p.alive=!!a[3];p.tricks=a[4];p.tw=a[5];
+    p.bet=a[6]?{type:a[6][0],amt:a[6][1],target:a[6][2]<0?null:a[6][2],hh:!!a[6][3]}:null;
+    p.abil=a[7].map(k=>ABK[k]).filter(Boolean);p.cd={};for(const [k,r] of a[8])if(ABK[k])p.cd[ABK[k]]=r;
+    p.contrib=a[9];p.cap=a[10];p.you=i===Net.seat;p.offline=a[12]===1;p.bot=a[12]===0;
+    if(i===Net.seat)p.hand=(st.H[i]||[]).map(cardObj);
+    else{if(p.hand.length!==a[11])p.hand=Array.from({length:a[11]},(_,k)=>({id:-1-k,k:'N',n:0,s:0}))}
+  });
+  Object.assign(M,{n:st.n,round:st.r,phase:st.ph,trickNo:st.tn,ante:st.an,pot:st.pot,twLevel:st.tw,trump:st.tr,turned:cardObj(st.tc),lock:st.lk,
+    target:st.tg,coalTarget:st.ct,dealer:st.dl,leader:P(st.ld),lastWin:P(st.lw),turn:P(st.tu),
+    opts:{abilities:!!st.o[0],side:!!st.o[1],wager:!!st.o[2],midRaise:!!st.o[3],coalWin:!!st.o[4],pool:[]},
+    active:st.A.map(P),folded:st.F.map(P),bulk:new Set(st.B.map(P)),
+    cur:st.C.map(([i,c,num,gone],k)=>({p:P(i),card:c?cardObj(c):{id:-200-k,k:'N',n:0,s:0},num,blind:!c,gone:!!gone,dc:false}))});
+  Net.AS=st.AS[Net.seat]||null;
+  const h=st.h;
+  if(h){
+    let rec=M.hist.find(x=>x.round===h.r);
+    if(!rec){rec={round:h.r,dealt:new Map(),pre:[],post:[],tricks:[],end:null};M.hist.push(rec)}
+    rec.ante=h.a;rec.turned=cardObj(h.tc);rec.trump=h.tr;rec.players=Array(h.np);
+    rec.tricks=h.t.map((t,k)=>({no:t[0],leader:P(t[1]),w:t[2]>=0?P(t[2]):null,done:t[2]!==-2,trump:t[3],
+      plays:t[4].map(([i,c,num,gone],j)=>({p:P(i),card:c?cardObj(c):{id:-300-j,k:'N',n:0,s:0},num,blind:!c,gone:!!gone})),
+      bets:t[5].map(b=>({p:P(b[0]),type:b[1],amt:b[2],won:!!b[3],delta:b[4],special:!!b[5],target:b[6]>=0?P(b[6]):null})),ev:evFor(h.r,k)}));
+    rec.pre=evFor(h.r,'pre');rec.post=evFor(h.r,'post');
+    rec.end=h.e?{w:P(h.e[0]),pot:h.e[1],tie:h.e[2]?h.e[2].map(x=>({p:P(x[0]),card:cardObj(x[1])})):null,early:!!h.e[3],twWin:h.e[4]>=0?P(h.e[4]):null,twGain:h.e[5]}:null;
+    const me=M.players[Net.seat];
+    if(!rec.dealt.has(me)&&M.round===h.r&&me.hand.length===5&&!h.t.length)rec.dealt.set(me,[...me.hand]);
+  }
+}
+
+function netWaiting(){
+  if(!G||!G.online)return'';
+  const s=Net.role==='host'?(Net.pending?Net.pending.p.i:null):Net.askSeat;
+  const p=s!=null&&s!==(meP()||{}).i?G.players[s]:null;
+  return p?`Waiting for ${esc(p.name)}…`:'';
+}
+// ---- status bar ----
+function netBar(){
+  let el=document.getElementById('netbar');
+  const msg=(()=>{
+    if(!Net.role||!G||!G.online)return'';
+    if(Net.role==='client'){
+      if(Net.hostGone&&Date.now()-Net.hostGone>2500)return{t:'The host has disconnected. Waiting for them to come back…'};
+      return'';
+    }
+    if(Net.pending){const p=Net.pending.p;return{t:`Waiting for ${esc(p.name)}${p.offline?' (offline)':''}…`,p}}
+    if(Net.waitingFor&&Net.waitingFor.length)return{t:`Waiting for ${Net.waitingFor.map(p=>esc(p.name)).join(', ')} to continue…`};
+    return'';
+  })();
+  if(!msg){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='netbar';el.setAttribute('role','status');stage.appendChild(el)}
+  const slow=msg.p&&(msg.p.offline||Date.now()-Net.pending.t0>45000);
+  el.innerHTML=`<span>${msg.t}</span>${slow?`<button class="btn" data-bot>Bot plays for ${esc(msg.p.name)}</button>`:''}`;
+  const b=el.querySelector('[data-bot]');if(b)b.onclick=()=>botTakeover(msg.p);
+}
+setInterval(()=>{if(Net.role)netBar()},2000);
+
+// ---- lobby ----
+function onlineMenu(){
+  let nm='You';try{const j=JSON.parse(localStorage.getItem('dt-names')||'null');if(j&&j[0])nm=j[0]}catch(e){}
+  let last=null;try{last=localStorage.getItem('dt-lastcode')}catch(e){}
+  sheet(`<h2>Play online</h2>
+    <p>You host the game, and friends join from their own phone or computer with a 4-letter code. Your device runs the table, so keep this page open until the game ends.</p>
+    <p class="small">${window.DT_STANDALONE?'Friends just open this same website link, tap Play online, and enter your code.':'Everyone needs to be signed in to Claude and able to open this game page, so share it with your friends first.'}</p>
+    <label class="small" for="onm">Your name</label><input type="text" id="onm" maxlength="10" value="${esc(nm==='You'?'':nm)}" placeholder="Your name" autocomplete="off">
+    <div class="row"><button class="btn pri" data-host>Host a game</button></div>
+    <div class="small" style="text-align:center">or join a friend's game</div>
+    <div class="row"><input type="text" id="ocode" maxlength="4" placeholder="Code" autocomplete="off" autocapitalize="none" style="text-transform:uppercase;letter-spacing:.2em;text-align:center;font-weight:800;flex:1"><button class="btn" data-join>Join</button></div>
+    ${last?`<div class="row"><button class="btn" data-rejoin>Rejoin game ${esc(last.toUpperCase())}</button></div>`:''}
+    <p class="small" id="oerr" style="color:#D9534F;text-align:center"></p>
+    <div class="row"><button class="btn" data-back>Back</button></div>`,
+  (el,done)=>el.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    const name=cleanName(el.querySelector('#onm').value)||'Player';
+    try{const j=JSON.parse(localStorage.getItem('dt-names')||'[]');j[0]=name;localStorage.setItem('dt-names',JSON.stringify(j))}catch(x){}
+    if('back' in b.dataset)done({back:true});
+    if('host' in b.dataset)done({host:true,name});
+    const code=('rejoin' in b.dataset?last:el.querySelector('#ocode').value).trim().toLowerCase();
+    if('join' in b.dataset||'rejoin' in b.dataset){if(!/^[a-z0-9]{4}$/.test(code)){el.querySelector('#oerr').textContent='Enter the 4-letter code from your host.';return}done({join:true,name,code})}
+  }),{plain:true}).then(r=>{
+    if(r.back)return showSetup();
+    if(r.host)return hostLobby(r.name);
+    if(r.join)return joinLobby(r.name,r.code);
+  });
+}
+function connecting(){sheet(`<h2>Connecting…</h2><p>Opening the game room.</p><div class="row"><button class="btn" data-x>Cancel</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-x]')){netLeave();done();showSetup()}}),{plain:true})}
+function noRoom(why){
+  netLeave();
+  sheet(`<h2>Online play isn't available here</h2><p>${why||(window.DT_STANDALONE?'Couldn\'t reach the game server. Check your connection and try again in a minute (a sleeping free server can take up to a minute to wake up).':'Open the game on claude.ai while signed in. Online play works only for people the game page is shared with, and not from a public link.')}</p><div class="row"><button class="btn pri" data-x>OK</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-x]')){done();showSetup()}}),{plain:true});
+}
+async function openNamed(code){
+  const room=await getRoom();if(!room)return null;
+  try{return await room.join('dt-'+code)}catch(e){console.warn(e);return null}
+}
+async function hostLobby(name){
+  connecting();
+  const code=genCode();
+  const nr=await openNamed(code);if(!nr)return noRoom();
+  Object.assign(Net,{named:nr,role:'host',code,name,lobby:[],started:false});
+  Net.offs.push(nr.onPeers(ch=>{Net.peers=ch.peers;hostPeers()}));
+  publishHost(true);
+  const o=loadOpts();let n=4;
+  sheet(`<h2>Your game is open</h2><p>Send your friends this code. They tap <b>Play online</b>, then <b>Join</b>.</p>
+    <div class="code" aria-label="Game code">${code.toUpperCase()}</div>
+    <div class="small">Players joined</div><ul class="lob" id="lob"></ul>
+    <div class="small" style="text-align:center">Seats at the table (bots fill the rest)</div>
+    <div class="step"><button data-d="-1" aria-label="Fewer seats">−</button><b id="np">${n}</b><button data-d="1" aria-label="More seats">+</button></div>
+    <p class="small">Uses the options ticked on the setup screen: ${OPT_LABELS.filter(([k])=>o[k]).map(([,l])=>l).join(' · ')||'none'}.</p>
+    <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Start game</button></div>`,
+  (el,done)=>{
+    const draw=()=>{
+      const min=1+Net.lobby.length;n=Math.max(n,min,3);
+      el.querySelector('#np').textContent=n;
+      el.querySelector('#lob').innerHTML=`<li><b>${esc(name)}</b> · host</li>`+Net.lobby.map(x=>`<li>${esc(x.name)}</li>`).join('')+(Net.lobby.length?'':'<li class="small">Waiting for friends to join…</li>');
+      el.querySelector('[data-go]').textContent=Net.lobby.length?`Start game · ${n} seats`:'Start with bots only';
+    };
+    Net.onLobby=draw;draw();
+    el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.d){n=Math.max(3,1+Net.lobby.length,Math.min(10,n+ +b.dataset.d));draw()}
+      if('x' in b.dataset){Net.onLobby=null;netLeave();done(null);showSetup()}
+      if('go' in b.dataset){Net.onLobby=null;done(true)}});
+  },{plain:true}).then(go=>{
+    if(!go)return;
+    const names=[name];
+    for(const f of Net.lobby){let v=f.name||'Friend';while(names.includes(v))v+='+';names.push(v)}
+    viewer=null;G=new Game(n,UI,names,o);G.online=true;G.me=0;
+    Net.lobby.forEach((f,k)=>{const p=G.players[k+1];p.remote=true;p.tok=f.tok});
+    Net.started=true;viewer=G.players[0];hostPeers();render();publishHost(true);
+    G.run().catch(err=>{console.error(err);toast('Something went wrong · starting over');setTimeout(showSetup,1500)});
+  });
+}
+async function joinLobby(name,code){
+  connecting();
+  const nr=await openNamed(code);if(!nr)return noRoom();
+  try{localStorage.setItem('dt-lastcode',code)}catch(e){}
+  Object.assign(Net,{named:nr,role:'client',code,name});
+  nr.presence({role:'p',name,tok:Net.tok}).catch(e=>noRoom(e&&e.code==='not_permitted'?'You can\'t join this game from here.':undefined));
+  let t0=Date.now();
+  sheet(`<h2>Game ${code.toUpperCase()}</h2><p id="wmsg">Looking for the host…</p><ul class="lob" id="lob"></ul><div class="row"><button class="btn" data-x>Leave</button></div>`,
+  (el,done)=>{
+    Net.onWait=(pr,state)=>{
+      if(!el.isConnected)return;
+      const m=el.querySelector('#wmsg');
+      if(state==='go'){Net.onWait=null;done(true);return}
+      if(!pr){m.textContent=Date.now()-t0>8000?'No game with that code is open right now. Check the code with your host.':'Looking for the host…';return}
+      if(state==='started'){m.textContent='This game has already started without you.';return}
+      m.textContent=`Joined! Waiting for ${String(pr.name||'the host')} to start the game.`;
+      el.querySelector('#lob').innerHTML=`<li><b>${esc(pr.name)}</b> · host</li>`+(pr.lobby||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+    };
+    setTimeout(()=>Net.onWait&&Net.onWait(null),8500);
+    el.addEventListener('click',e=>{if(e.target.closest('[data-x]')){Net.onWait=null;netLeave();done(null);showSetup()}});
+  },{plain:true});
+  Net.offs.push(nr.onPeers(ch=>{Net.peers=ch.peers;clientPeers()}));
+}
+
+function startPractice(){
+  viewer=null;G=new Game(3,UI,'You',{abilities:false,side:false,wager:false,midRaise:false,coalWin:false,smart:false});
+  G.practice=true;viewer=G.players[0];render();
+  toast('Practice game · tap the pot or ☰ any time for help');
+  G.run().catch(err=>{console.error(err);setTimeout(showSetup,1500)});
+}
+window.__dt={get G(){return G},get Net(){return Net},setSpeed(v){speed=v}};
+let pr=null;try{pr=localStorage.getItem('dt-practice');localStorage.removeItem('dt-practice')}catch(e){}
+if(pr)startPractice();else showSetup();
+}
+</script>
+</body>
+</html>
