@@ -17,6 +17,7 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -682,6 +683,8 @@ class Game{
       const p=queue.shift();
       if(!this.isActive(p)||p.cap!==null)continue;
       let toCall=level-(put.get(p)||0);
+      // out of coal but still in the hand: stay in all in, able to win only what you've covered so far
+      if(toCall>0&&p.coal<=0){p.cap=base+(put.get(p)||0);first=false;ui.toast(`${this.nm(p)} ${p.you&&!this.multi&&!this.online?'are':'is'} all in`);ui.render(this);continue}
       const canOpen=opener===null||(p===opener&&first);
       const canRaise=raises<2&&(raises>0||canOpen)&&p.coal>toCall;
       const pot=this.antePot+base+level;let dec,half=false;
