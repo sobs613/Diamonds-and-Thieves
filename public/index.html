@@ -22,6 +22,8 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -356,7 +358,7 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 
 /* decisions don't lock the table: everything above the sheet stays tappable for info */
 .scrim.ig{pointer-events:none;background:#0000004d}.scrim.ig .sheet{pointer-events:auto}
-.fixbox.stakes,.fixbox.standm{z-index:50}.fixbox.abinfo{z-index:52}
+.fixbox.stakes,.fixbox.standm,.fixbox.menum{z-index:50}.fixbox.abinfo{z-index:52}
 .fixbox .fx{max-height:calc(100% - 24px);overflow:auto}
 .stab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px}
 .stab .abc{position:relative}
@@ -366,6 +368,8 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 /* ability tabs hang below the card so the trick boxes stay clear */
 .abt{bottom:-19px!important}
 .pc:has(.abt){margin-bottom:14px!important}
+
+.reopen{max-width:calc(100% - 232px)!important;white-space:normal!important;line-height:1.15!important;font-size:14px!important;padding:6px 14px!important;min-height:44px}
 </style>
 
 <script id="engine">
@@ -1384,9 +1388,10 @@ function render(){
   if(h!==lastLayer){layer.innerHTML=h;lastLayer=h}
 }
 
-const INFO_ACTS=['stand','codex','hist','pot','code','fix'];
+const INFO_ACTS=['stand','codex','hist','pot','code','fix','menu'];
 layer.addEventListener('click',ev=>{
-  {const bb=ev.target.closest('button');if(bb&&sheetWrap.querySelector('.scrim.ig')&&!(INFO_ACTS.includes(bb.dataset.act)||bb.dataset.abi||bb.dataset.sort)){ev.stopImmediatePropagation();return}}
+  {const sc=sheetWrap.querySelector('.scrim.ig'),bb=ev.target.closest('button');
+   if(sc&&!(bb&&(INFO_ACTS.includes(bb.dataset.act)||bb.dataset.abi||bb.dataset.sort))){ev.stopImmediatePropagation();if(sc.collapse)sc.collapse();return}}
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='menu')return openMenu();
   if(b.dataset.act==='hist')return openHistory();
@@ -1482,10 +1487,16 @@ function sheet(html,bind,opts={}){
       if(e.target.closest('[data-histb]')){e.stopPropagation();openHistory();return}
       if(e.target.closest('[data-codexb]')){e.stopPropagation();openCodex();return}
       if(!e.target.closest('[data-hide]'))return;
-      e.stopPropagation();scrim.classList.add('col');
+      e.stopPropagation();collapse();
+    },true);
+    // tapping the table (outside the panel) folds the decision away so you can see the table
+    const collapse=()=>{
+      if(scrim.classList.contains('col'))return;
+      scrim.classList.add('col');
       const b=document.createElement('button');b.className='reopen';b.textContent='Back to your decision';
       b.onclick=()=>{scrim.classList.remove('col');b.remove()};scrim.appendChild(b);b.focus({preventScroll:true});
-    },true);
+    };
+    if(inGame)scrim.collapse=collapse;
     bind(el,done);
     const f=el.querySelector('.btn')||el.querySelector('button');if(f)f.focus({preventScroll:true});
   });
@@ -1708,7 +1719,7 @@ function openCodex(focus){
       <div class="row"><button class="btn pri" data-x>Back</button></div></div>`;
   };
   draw();
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)close();if(b.dataset.m&&!b.disabled){mode=b.dataset.m;draw()}});
+  el.addEventListener('click',e=>{if(e.target===el)return close();const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)close();if(b.dataset.m&&!b.disabled){mode=b.dataset.m;draw()}});
   el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   if(focus&&AB[focus]){if(mode==='game'&&!G.players.some(p=>(p.abil||[]).includes(focus))){mode='all';draw()}const t=el.querySelector('#cx-'+AB[focus].code);if(t){t.classList.add('hl');t.scrollIntoView({block:'center'})}}
   el.querySelector('[data-x]').focus({preventScroll:true});
@@ -1797,21 +1808,22 @@ function openHistory(){
     const open=[...el.querySelectorAll('details[open] summary')].map(d=>d.textContent);
     if(draw())el.querySelectorAll('details').forEach(d=>{if(open.includes(d.querySelector('summary').textContent))d.open=true});
   };
-  el.addEventListener('click',e=>{if(e.target.closest('[data-x]'))close()});
+  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))close()});
   el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   draw();el.querySelector('[data-x]').focus({preventScroll:true});
 }
 function openMenu(){
-  if(sheetWrap.innerHTML)return;
+  if(document.querySelector('.menum'))return;
+  if(!G&&sheetWrap.innerHTML)return;
   const dark=document.documentElement.dataset.theme!=='light';
   const on=G?OPT_LABELS.filter(([k])=>G.opts[k]).map(([,l])=>l).join(' · '):'';
-  sheet(`<h2>Menu</h2>
+  modal(`<h2>Menu</h2>
     <div class="row"><button class="btn ${dark?'on':''}" data-th="dark">Dark</button><button class="btn ${dark?'':'on'}" data-th="light">Light</button></div>
     <div class="row"><button class="btn ${speed===1?'on':''}" data-sp="1">Normal speed</button><button class="btn ${speed!==1?'on':''}" data-sp="0.45">Fast bots</button></div>
     ${on?`<p class="small">This game: ${on}</p>`:''}
     ${rulesHTML()}${abilityRef()}
     <div class="row"><button class="btn" data-learn>Learn to play</button><button class="btn" data-codex>Ability codex</button></div>
-    <div class="row"><button class="btn" data-new>New game</button><button class="btn pri" data-c>Back to table</button></div>`,
+    <div class="row"><button class="btn" data-new>New game</button><button class="btn pri" data-x>Back to table</button></div>`,
     (el,done)=>el.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.th){document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem('dt-theme',b.dataset.th)}catch(x){}el.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b));render()}
@@ -1819,8 +1831,7 @@ function openMenu(){
       if('new' in b.dataset){done();location.reload()}
       if('codex' in b.dataset){done();openCodex();return}
       if('learn' in b.dataset){done();openLearn(()=>{try{localStorage.setItem('dt-practice','1')}catch(x){}location.reload()})}
-      if('c' in b.dataset)done();
-    }),{plain:true});
+    }),'Menu','menum');
 }
 function rulesHTML(){return`<details><summary>Rules in a minute</summary><ul>
 <li>Each round: pay the ante, get 5 cards. The turned-up card sets trump: one number higher (15 → 1).</li>
