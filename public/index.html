@@ -13,6 +13,10 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -295,6 +299,18 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 .cart{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 6px 4px;border-radius:12px;border:1px solid transparent;background:transparent}
 .cart span{font:700 14px Cinzel,serif;color:#F2E6C0;background:#000000a0;border:1px solid #F2E6C055;border-radius:999px;padding:1px 10px;margin-top:-4px}
 .tc{margin-left:-27px;margin-top:-38px}
+
+/* keep messages off the player cards: toasts sit under the top row, the waiting bar above your own card */
+#toast{top:var(--za,calc(54px + env(safe-area-inset-top)));max-width:var(--zw,92%);white-space:normal;text-align:center;line-height:1.25}
+#netbar{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:94%;justify-content:center;text-align:center;padding:6px 10px;white-space:nowrap}
+#netbar span{overflow:hidden;text-overflow:ellipsis}
+
+/* the lead player carries the lantern */
+.fl.ld{display:inline-flex;align-items:center;gap:3px;padding:0 6px 0 4px;background:linear-gradient(180deg,#F7CF6B,#E2A532);color:#3A2408;box-shadow:0 0 10px #F2B85AAA,0 1px 3px #0008}
+.fl .lant{color:#3A2408;flex:none}
+.pc:not(.turn):not(.won):has(.fl.ld){box-shadow:0 5px 12px #0009,0 -6px 16px -4px #F2B85A99}
+.nxtlead{text-align:center;margin:0;font-weight:700;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:6px}
+.nxtlead .lant{color:var(--gold);width:16px;height:19px}
 </style>
 
 <script id="engine">
@@ -322,7 +338,7 @@ const AB = {
   'Bulkhead':{cd:2,cost:0,t:'turn',code:'BH',d:'For the rest of the round, other abilities can\'t target you and Cave-In can\'t cancel yours.'},
   'Claim Jumper':{cd:6,cost:4,t:'after',code:'CJ',d:'After you play: swap your card with another card in this trick (not a Diamond or trump card).'},
   'Night Shift':{cd:2,cost:1,t:'turn',code:'NS',d:'Play last in this trick.'},
-  'Derail':{cd:6,cost:3,t:'turn',code:'DR',d:'Choose a player with 2 or more tricks. One of their tricks is discarded.'},
+  'Derail':{cd:10,cost:3,tro:1,steal:true,t:'any',code:'DR',d:'Any time, on your turn or right after a trick: spend 1 Trophy and 3 coal to take one trick from a player and add it to yours.'},
   'Lights Out':{cd:2,cost:1,t:'turn',code:'LO',d:'Your next card is played face down and revealed once everyone has played.'},
   'Cave-In':{cd:0,cost:0,t:'inst',code:'CI',d:'Cancel any ability as it is used. Costs 1 coal less than that ability and takes its cooldown.'},
   'Company Store':{cd:3,cost:0,t:'turn',code:'CO',d:'The player with the most Trophies pays you 3 coal or loses 1 Trophy (their choice).'},
@@ -389,6 +405,7 @@ class Game{
     if(p.coal<amt)return false;p.coal-=amt;return true;
   }
   canReach(p,amt){return p.coal+5*p.tro>=amt}
+  canAfford(p,a){const t=a.tro||0;return p.tro>=t&&p.coal+5*(p.tro-t)>=a.cost}
   isSmart(p){return p.smart!=null?p.smart:this.opts.smart}
   maxRaise(p){return this.opts.abilities&&p.abil.includes('Dynamite')?3:2}
   maxSide(p){return this.opts.abilities&&p.abil.includes('Dynamite')?7:5}
@@ -439,7 +456,8 @@ class Game{
   ready(p,name){return this.opts.abilities&&p.abil.includes(name)&&(p.cd[name]||0)<=this.round}
   async use(p,name,harmed=[]){
     const a=AB[name];
-    if(!this.ready(p,name)||!this.canReach(p,a.cost))return false;
+    if(!this.ready(p,name)||!this.canAfford(p,a))return false;
+    if(a.tro){p.tro-=a.tro;this.ui.toast(`${this.nm(p)} spent ${a.tro} Trophy`)}
     this.pay(p,a.cost);p.cd[name]=this.round+a.cd;
     const tgt=harmed.length===1?` on ${this.nmL(harmed[0])}`:'';
     this.ui.toast(`${this.nm(p)} used ${name}${tgt}`);this.ui.render(this);
@@ -469,7 +487,7 @@ class Game{
       case 'Bulkhead':return !this.bulk.has(p);
       case 'Night Shift':return c.remaining>0;
       case 'Lights Out':return !this.armed.has(p);
-      case 'Derail':return this.active.some(q=>q!==p&&q.tricks>=2&&!this.bulk.has(q));
+      case 'Derail':return this.derailTargets(p).length>0;
       case 'Company Store':return !!this.storeTarget(p);
       case 'Stake a Claim':return c.leading&&this.lock==null;
     }
@@ -481,8 +499,8 @@ class Game{
       if(a.t==='passive')return{...base,state:'passive',usable:false,why:'Always on.'};
       const left=(p.cd[name]||0)-this.round;
       if(left>0)return{...base,state:'cool',rounds:left,usable:false,why:`Ready in ${left} round${left>1?'s':''}.`};
-      if(!this.canReach(p,a.cost))return{...base,state:'wait',usable:false,why:'Not enough coal.'};
-      if(a.t!=='turn')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
+      if(!this.canAfford(p,a))return{...base,state:'wait',usable:false,why:a.tro?'Needs a Trophy and enough coal.':'Not enough coal.'};
+      if(a.t!=='turn'&&a.t!=='any')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
       const u=this.turnUsable(p,name);
       return{...base,state:'ready',usable:u,why:u?'':'Use it on your turn, when it applies.'};
     });
@@ -523,11 +541,11 @@ class Game{
     const ui=this.ui;
     this.ante=ANTES.find(([u])=>this.round<=u)[1];
     this.order=this.seatOrderFrom(this.dealer);
-    this.active=[];this.folded=[];this.pot=0;this.twLevel=0;this.cur=[];this.phase='ante';this.trickNo=0;this.lastWin=null;
+    this.active=[];this.folded=[];this.pot=0;this.antePot=0;this.raiseLevel=0;this.twLevel=0;this.cur=[];this.phase='ante';this.trickNo=0;this.lastWin=null;
     this.bulk=new Set();this.armed=new Set();this.dynUsed=new Set();this.lock=null;this.won=new Map();this.seenT=0;this.ctx=null;
-    for(const p of this.players){p.tricks=0;p.tw=0;p.bet=null;p.hand=[];p.contrib=0;p.cap=null}
+    for(const p of this.players){p.tricks=0;p.tw=0;p.bet=null;p.hand=[];p.contrib=0;p.stake=0;p.cap=null}
     for(const p of this.order){
-      if(this.pay(p,this.ante)){this.active.push(p);this.pot+=this.ante;p.contrib+=this.ante;this.won.set(p,[])}
+      if(this.pay(p,this.ante)){this.active.push(p);this.pot+=this.ante;this.antePot+=this.ante;p.contrib+=this.ante;this.won.set(p,[])}
       else{p.alive=false;ui.toast(`${this.nm(p)} can't pay the ante`)}
     }
     if(this.active.length<=1){for(const p of this.active)p.coal+=this.pot;this.pot=0;return}
@@ -651,23 +669,29 @@ class Game{
   async cycle(opener,openAmt){
     const prevActor=this.actor;try{return await this.cycle_(opener,openAmt)}finally{this.actor=prevActor}
   }
+  // Raises are fixed-limit and paid only from coal in hand (no melting Trophies to bet).
+  // The pot grows by the raise amount once, however many players call it. Everyone who calls
+  // risks that much: the round winner gets their own stake back plus the pot; other stakes go to the bank.
+  // A raise nobody matches is handed back. A player who can't cover a call can go all in.
   async cycle_(opener,openAmt){
-    const ui=this.ui;let level=0,raises=0,first=true,lastRaiser=null;const put=new Map();
+    const ui=this.ui;let level=0,raises=0,first=true,lastRaiser=null;const put=new Map();const base=this.raiseLevel;
+    const second=()=>{const v=[...put.values()].sort((a,b)=>b-a);return v[1]||0};
+    const sync=()=>{this.pot=this.antePot+base+level};
     let queue=opener?[opener]:this.order.filter(p=>this.isActive(p));
     while(queue.length){
       const p=queue.shift();
       if(!this.isActive(p)||p.cap!==null)continue;
       let toCall=level-(put.get(p)||0);
       const canOpen=opener===null||(p===opener&&first);
-      const canRaise=raises<2&&(raises>0||canOpen);
-      const pot=this.pot;let dec,half=false;
+      const canRaise=raises<2&&(raises>0||canOpen)&&p.coal>toCall;
+      const pot=this.antePot+base+level;let dec,half=false;
       if(p.you){
         this.actor=p;
         if(p===opener&&first&&openAmt)dec={act:'raise',amt:openAmt};
         else if(toCall<=0&&!canRaise){first=false;continue}
         else{
           this.turn=p;ui.render(this);
-          const ctx=()=>({toCall,canRaise,pot,maxRaise:this.maxRaise(p),half,raiser:lastRaiser,
+          const ctx=()=>({toCall,canRaise,pot,maxRaise:Math.max(0,Math.min(this.maxRaise(p),p.coal-toCall)),half,raiser:lastRaiser,
             canary:toCall>0&&!half&&lastRaiser&&!this.bulk.has(lastRaiser)&&this.ready(p,'Canary'),
             hardhat:toCall>0&&this.ready(p,'Hard Hat'),escape:toCall>0&&this.ready(p,'Escape Tunnel')});
           dec=await ui.bet(this,ctx());
@@ -675,29 +699,30 @@ class Game{
             if(await this.use(p,'Canary',[lastRaiser])){const c=lastRaiser.hand[Math.floor(rnd()*lastRaiser.hand.length)];if(c)await ui.reveal(this,'Canary',`One of ${lastRaiser.name}'s cards:`,[c]);half=true}
             dec=await ui.bet(this,ctx());
           }
-          if(dec.act==='hardhat'){if(await this.use(p,'Hard Hat')){p.cap=p.contrib;ui.toast('Hard Hat · you stay in without calling');continue}dec=await ui.bet(this,{...ctx(),hardhat:false})}
+          if(dec.act==='hardhat'){if(await this.use(p,'Hard Hat')){p.cap=base+(put.get(p)||0);ui.toast('Hard Hat · you stay in without calling');continue}dec=await ui.bet(this,{...ctx(),hardhat:false})}
         }
       }else{
         const pw=this.pwin(p,this.trickNo),n=this.active.length,sm=this.isSmart(p);
         const want=sm?(pw>1.6/n||(rnd()<.04&&this.trickNo>0)):((pw*p.risk>1.7/n)||rnd()<.07);
-        if(want&&canRaise&&this.canReach(p,toCall+1))dec={act:'raise',amt:pw>.55?this.maxRaise(p):1+Math.floor(rnd()*2)};
+        if(want&&canRaise)dec={act:'raise',amt:Math.min(p.coal-toCall,pw>.55?this.maxRaise(p):1+Math.floor(rnd()*2))};
         else if(toCall<=0)dec={act:'check'};
         else{
-          const callOK=sm?(pw*(pot+toCall)>toCall):(pw*(pot+toCall)*p.risk>toCall*.9||(toCall<=1&&rnd()<.5));
+          const callOK=sm?(pw*pot>(1-pw)*toCall):(pw*pot*p.risk>(1-pw)*toCall*.9||(toCall<=1&&rnd()<.5));
           dec=callOK?{act:'call'}:{act:'fold'};
           if(!callOK&&lastRaiser&&!this.bulk.has(lastRaiser)&&this.ready(p,'Canary')&&await this.use(p,'Canary',[lastRaiser])){
             const c=lastRaiser.hand[Math.floor(rnd()*lastRaiser.hand.length)];if(c&&value(c,this.trump)<.45){dec={act:'call'}};half=true;
           }
-          if(dec.act==='fold'&&this.ready(p,'Hard Hat')&&pw>.12&&await this.use(p,'Hard Hat')){p.cap=p.contrib;continue}
+          if(dec.act==='fold'&&this.ready(p,'Hard Hat')&&pw>.12&&await this.use(p,'Hard Hat')){p.cap=base+(put.get(p)||0);continue}
           if(dec.act==='fold'&&this.ready(p,'Escape Tunnel')&&(p.contrib>=4||p.tw))dec={act:'escape'};
         }
         if(dec.act!=='check'){this.turn=p;ui.render(this);await ui.wait(380)}
       }
       first=false;
       if(dec.act==='raise'&&canRaise){
-        const amt=Math.min(dec.amt,this.maxRaise(p));
-        if(this.pay(p,toCall+amt)){
-          put.set(p,(put.get(p)||0)+toCall+amt);p.contrib+=toCall+amt;this.pot+=toCall+amt;level+=amt;raises++;lastRaiser=p;
+        const amt=Math.min(dec.amt,this.maxRaise(p),p.coal-toCall);
+        if(amt>=1){
+          p.coal-=toCall+amt;p.stake+=toCall+amt;p.contrib+=toCall+amt;
+          put.set(p,(put.get(p)||0)+toCall+amt);level+=amt;raises++;lastRaiser=p;sync();
           ui.toast(`${this.nm(p)} ${raises===2?'re-raised':'raised'} ${amt} coal`);ui.render(this);await ui.wait(600);
           const idx=this.order.indexOf(p);
           queue=[...this.order.slice(idx+1),...this.order.slice(0,idx)].filter(q=>this.isActive(q));
@@ -707,15 +732,26 @@ class Game{
       }
       if(toCall<=0)continue;
       const cost=half?Math.ceil(toCall/2):toCall;
-      if(dec.act==='call'&&this.canReach(p,cost)){this.pay(p,cost);put.set(p,(put.get(p)||0)+toCall);p.contrib+=cost;this.pot+=cost;ui.toast(`${this.nm(p)} called ${cost}`);ui.render(this)}
+      if(dec.act==='call'&&p.coal>=cost){
+        p.coal-=cost;p.stake+=cost;p.contrib+=cost;put.set(p,(put.get(p)||0)+toCall);
+        ui.toast(`${this.nm(p)} called ${cost}`);ui.render(this);
+      }else if(dec.act==='call'&&p.coal>0){
+        const c=p.coal,cover=Math.min(toCall,half?c*2:c);
+        p.coal=0;p.stake+=c;p.contrib+=c;put.set(p,(put.get(p)||0)+cover);p.cap=base+put.get(p);
+        ui.toast(`${this.nm(p)} ${p.you&&!this.multi&&!this.online?'are':'is'} all in for ${c} coal`);ui.render(this);
+      }
       else await this.fold(p,dec.act==='escape');
     }
+    // hand back any part of a raise that nobody matched
+    const matched=second();
+    for(const [q,v] of put)if(v>matched){const back=Math.min(v-matched,q.stake);q.coal+=back;q.stake-=back;q.contrib-=back;if(back&&q.alive)ui.toast(`${this.nm(q)} ${q.you&&!this.multi&&!this.online?'get':'gets'} ${back} unmatched coal back`)}
+    this.raiseLevel=base+matched;this.pot=this.antePot+this.raiseLevel;
     this.turn=null;ui.render(this);
   }
 
   async fold(p,escape=false){
     let refunded=false;
-    if(escape&&await this.use(p,'Escape Tunnel')){const back=p.contrib;this.pot-=back;p.coal+=back;p.contrib=0;p.tro+=p.tw;refunded=true}
+    if(escape&&await this.use(p,'Escape Tunnel')){const back=p.contrib,ante=p.contrib-(p.stake||0);this.antePot-=ante;this.pot-=ante;p.coal+=back;p.contrib=0;p.stake=0;p.tro+=p.tw;refunded=true}
     this.active=this.active.filter(q=>q!==p);this.folded.push(p);
     p.tw=0;
     for(const e of this.cur)if(e.p===p)e.gone=true;
@@ -877,6 +913,7 @@ class Game{
     this.trec.w=w;this.trec.trump=this.trump;this.trec.bets=results.map(r=>({p:r.p,type:r.bet.type,amt:r.bet.amt,won:r.won,delta:r.delta,special:r.special,target:r.target}));this.trec.done=true;
     this.phase='result';ui.render(this);
     await ui.trickResult(this,{w,lo,results,card:w?this.cur.find(e=>e.p===w).card:null});
+    await this.derailWindow(t);
     this.cur=[];this.lastWin=null;this.lock=null;ui.render(this);
   }
 
@@ -905,8 +942,8 @@ class Game{
       case 'Night Shift':if(await this.use(p,'Night Shift')){order.push(p);ui.toast('You will play last in this trick');return 'deferred'}return;
       case 'Lights Out':if(await this.use(p,'Lights Out')){this.armed.add(p);ui.toast('Your next card goes face down')}return;
       case 'Derail':{
-        const q=await ui.pickPlayer(this,'Derail','Who loses a trick?',this.active.filter(x=>x!==p&&x.tricks>=2&&!this.bulk.has(x)).map(x=>({p:x,label:`${x.name} · ${x.tricks} tricks`})),true);
-        if(q&&await this.use(p,'Derail',[q])){this.won.get(q).pop();q.tricks--;ui.toast(`${q.name} loses a trick`)}return;
+        const q=await ui.pickPlayer(this,'Derail','Who loses a trick?',this.derailTargets(p).map(x=>({p:x,label:`${x.name} · ${x.tricks} trick${x.tricks>1?'s':''}`})),true);
+        if(q&&await this.use(p,'Derail',[q]))this.doDerail(p,q);return;
       }
       case 'Company Store':{const q=this.storeTarget(p);if(q&&await this.use(p,'Company Store',[q]))await this.storeEffect(p,q);return}
       case 'Stake a Claim':{
@@ -923,14 +960,43 @@ class Game{
     else if(q.tro>0){q.tro--;this.ui.toast(`${this.nm(q)} lost a Trophy`)}
     this.ui.render(this);
   }
+  derailTargets(p){return this.active.filter(q=>q!==p&&q.tricks>=1&&!this.bulk.has(q))}
+  doDerail(p,q){
+    const tr=this.won.get(q).pop();q.tricks--;
+    if(AB.Derail.steal&&tr){this.won.get(p).push(tr);p.tricks++;this.ui.toast(`${this.nm(p)} took a trick from ${this.nmL(q)}`)}
+    else this.ui.toast(`${q.name} loses a trick`);
+    this.ui.render(this);
+  }
+  botDerailPick(p,t,tg){
+    const mx=Math.max(...this.active.filter(q=>q!==p).map(q=>q.tricks));
+    const q=[...tg].filter(x=>x.tricks===mx).sort((a,b)=>b.tro-a.tro)[0];
+    if(!q||q.tricks<p.tricks)return null;
+    const after=Math.max(0,...this.active.filter(x=>x!==p).map(x=>x===q?x.tricks-1:x.tricks));
+    const mine=p.tricks+(AB.Derail.steal?1:0);
+    const blocks=q.tro>=this.target-1-(q.tw||0);
+    // spend a Trophy only when it puts you clearly in front late in the round, or stops someone winning the game
+    if(!blocks&&(mine<=after||t<2))return null;
+    if(p.tro<=1&&!blocks)return null;
+    const stakes=(p.tw?2:0)+(this.pot>=12?1:0)+(t>=3?1:0)+(t>=2?1:0)+(blocks?3:0);
+    return stakes>=2&&rnd()<.85?q:null;
+  }
+  async derailWindow(t){
+    if(!this.opts.abilities)return;
+    for(const p of this.order){
+      if(!this.isActive(p)||!this.ready(p,'Derail')||!this.canAfford(p,AB.Derail))continue;
+      const tg=this.derailTargets(p);if(!tg.length)continue;
+      let q=null;
+      if(p.you){
+        const useful=tg.filter(x=>x.tricks>=p.tricks);if(!useful.length)continue;
+        q=await this.askH(p,()=>this.ui.pickPlayer(this,'Derail?',`Spend 1 Trophy and ${AB.Derail.cost} coal to take a trick from someone and add it to yours. Cooldown ${AB.Derail.cd} rounds.`,tg.map(x=>({p:x,label:`${x.name} · ${x.tricks} trick${x.tricks>1?'s':''}`})),true));
+      }else q=this.botDerailPick(p,t,tg);
+      if(q&&await this.use(p,'Derail',[q]))this.doDerail(p,q);
+    }
+  }
   async botTurnAbilities(p,t){
     if(p===this.leader&&this.cur.length===0&&this.lock==null&&this.ready(p,'Stake a Claim')){
       const c=p.hand.filter(c=>c.k==='N'&&c.n>=12&&c.n!==this.trump).sort((a,b)=>b.n-a.n)[0];
       if(c&&rnd()<.6&&await this.use(p,'Stake a Claim',this.active.filter(q=>q!==p)))this.lock=c.s;
-    }
-    if(t>=1&&this.ready(p,'Derail')){
-      const opps=this.active.filter(q=>q!==p&&q.tricks>=2&&!this.bulk.has(q)).sort((a,b)=>b.tricks-a.tricks);
-      if(opps[0]&&opps[0].tricks>=p.tricks&&rnd()<.8&&await this.use(p,'Derail',[opps[0]])){this.won.get(opps[0]).pop();opps[0].tricks--}
     }
     if(this.ready(p,'Salvage')){
       const opts=this.ownWonCards(p);
@@ -1035,9 +1101,9 @@ class Game{
     else res=await this.bestOf(this.active,true);
     const w=res.w,pot=this.pot;
     if(res.tie&&this.ui.tiebreak)await this.ui.tiebreak(this,{tie:res.tie,w});
-    let won=pot;
-    if(w.cap!=null){won=0;for(const q of this.players){const c=q.contrib||0,t2=Math.min(c,w.cap);won+=t2;q.coal+=c-t2}}
-    w.coal+=won;w.tro+=1;
+    // the winner takes the antes plus the raise level they covered, and gets their own stake back
+    const won=this.antePot+(w.cap!=null?Math.min(w.cap,this.raiseLevel):this.raiseLevel);
+    w.coal+=won+(w.stake||0);w.tro+=1;
     const twers=this.active.filter(p=>p.tw>0);let twWin=null,twGain=0;
     if(twers.length){
       twWin=(await this.bestOf(twers,false)).w;
@@ -1139,6 +1205,7 @@ function trackSVG(g){
   </svg>`;
 }
 const BETC={H:['High','#E9784A'],L:['Low','#4FA3E0'],F:['On','#A27FE6']};
+const LANTERN='<svg class=\'lant\' width=\'11\' height=\'13\' viewBox=\'0 0 22 26\' aria-hidden=\'true\'><path d=\'M7 4a4 4 0 0 1 8 0\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'2\'/><rect x=\'5\' y=\'6\' width=\'12\' height=\'3\' rx=\'1\' fill=\'currentColor\'/><path d=\'M6 9h10l-1 11H7z\' fill=\'#FFE6A3\' stroke=\'currentColor\' stroke-width=\'1.6\'/><circle cx=\'11\' cy=\'15\' r=\'2.6\' fill=\'#F28C28\'/><rect x=\'5\' y=\'20\' width=\'12\' height=\'3\' rx=\'1\' fill=\'currentColor\'/></svg>';
 const ICO={
   coal:'<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l3-7 6-2 6 4 1 7-6 3-7-1z" fill="#2B2724" stroke="#8C8378" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10l4 2 3-2" stroke="#8C837888" stroke-width="1.2" fill="none"/></svg>',
   tro:'<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="var(--gold)"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" stroke="var(--gold)" stroke-width="2" fill="none"/><path d="M12 14v4M8 21h8" stroke="var(--gold)" stroke-width="2.4"/></svg>'};
@@ -1149,7 +1216,7 @@ function pcHTML(p,me){
   const cpct=Math.max(0,Math.min(100,p.coal/cmax*100));
   const pips=Array.from({length:G.target},(_,k)=>`<i class="${k<p.tro?'on':''}"></i>`).join('');
   const tricks=[0,1,2,3].map(k=>`<i class="${k<p.tricks?'on':''}"></i>`).join('');
-  const flags=(G.dealer===p.i?'<span class="fl d" title="Dealer">D</span>':'')+(G.leader===p&&!fold&&!out&&G.phase!=='ante'?'<span class="fl ld" title="Leads the trick">▶</span>':'')
+  const flags=(G.dealer===p.i?'<span class="fl d" title="Dealer">D</span>':'')+(G.leader===p&&!fold&&!out&&G.phase!=='ante'?`<span class="fl ld" title="Carries the lantern: plays first this trick">${LANTERN}Leads</span>`:'')
     +(G.bulk&&G.bulk.has(p)?'<span class="fl bh" title="Bulkhead: protected">⛨</span>':'')
     +(G.online&&p.offline?'<span class="fl off">Offline</span>':'')
     +(G.online&&(p.bot||(!p.you&&!p.remote&&G.net!=='client'))?'<span class="fl bot">Bot</span>':'');
@@ -1180,7 +1247,8 @@ function render(){
     fb.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
     fb.onclick=()=>openFix();stage.appendChild(fb)}
   fb.hidden=!G;
-  if(!G){layer.innerHTML='';lastLayer='';return}
+  if(!G){layer.innerHTML='';lastLayer='';stage.style.removeProperty('--za');stage.style.removeProperty('--zb');stage.style.removeProperty('--zw');return}
+  {const gz=geom();stage.style.setProperty('--za',gz.y0+54+'px');stage.style.setProperty('--zw',Math.max(170,gz.x1-gz.x0-104)+'px')}
   const g=geom(),n=G.n;
   let h=trackSVG(g);
   h+=`<button class="ibtn" style="left:14px" aria-label="Menu" data-act="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`;
@@ -1231,7 +1299,7 @@ function render(){
   const canRaise=myTurnPlay&&playOpts&&playOpts.canRaise;
   const cy1=g.bottom+30,mx=G.maxRaise(me);
   const chips=G.opts.midRaise?Array.from({length:mx},(_,i)=>i+1):[];
-  chips.forEach((v,i)=>{const sz=mx>2?46:54,top=cy1+i*(sz+(mx>2?6:16));h+=`<button class="chip" data-raise="${v}" style="right:10px;top:${top}px;width:${sz}px;height:${sz}px" ${canRaise?'':'disabled'} aria-label="Raise ${v} coal">+${v}</button>`});
+  chips.forEach((v,i)=>{const sz=mx>2?46:54,top=cy1+i*(sz+(mx>2?6:16));h+=`<button class="chip" data-raise="${v}" style="right:10px;top:${top}px;width:${sz}px;height:${sz}px" ${canRaise&&me.coal>=v?'':'disabled'} aria-label="Raise ${v} coal">+${v}</button>`});
   if(chips.length)h+=`<div class="clab" style="right:2px;top:${cy1+(mx>2?150:128)}px">Raise</div>`;
   if(G.opts.abilities&&me.alive){
     G.abilityStatus(me).forEach((a,i)=>{
@@ -1260,7 +1328,7 @@ layer.addEventListener('click',ev=>{
   if(b.dataset.act==='stand')return openStandings();
   if(b.dataset.ab)return abilityTap(b.dataset.ab);
   if(b.dataset.act==='pot')return openStakes();
-  if(b.dataset.raise&&playResolve&&playOpts&&playOpts.canRaise){const r=playResolve;playResolve=null;sel=null;r({type:'raise',amt:+b.dataset.raise});return}
+  if(b.dataset.raise&&!b.disabled&&playResolve&&playOpts&&playOpts.canRaise){const r=playResolve;playResolve=null;sel=null;r({type:'raise',amt:+b.dataset.raise});return}
   if(b.dataset.card&&playResolve){
     const id=+b.dataset.card;
     if(sel===id){const c=meP().hand.find(x=>x.id===id);const r=playResolve;playResolve=null;sel=null;r({type:'play',card:c})}
@@ -1339,9 +1407,9 @@ const UI={
   reveal:(g,t,x,cards)=>sheet(`<h2>${t}</h2><p>${x}</p><div class="cards">${cards.map(c=>`<figure class="flip">${cardHTML(c,70)}</figure>`).join('')}</div><div class="row"><button class="btn pri" data-ok>OK</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-ok]'))done()})),
   draft(g,offer){
     let chosen=new Set();
-    const tl={turn:'On your turn',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
+    const tl={turn:'On your turn',any:'Any time',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
     return sheet(`<h2>Draft your abilities</h2><p>Pick 2 of these 3. You keep them all game.</p>
-      ${offer.map((a,i)=>`<button class="dcard" data-a="${i}"><b>${a}</b><span class="meta">${tl[AB[a].t]}${AB[a].t!=='passive'?` · ${AB[a].cost?AB[a].cost+' coal':'free'} · cooldown ${AB[a].cd}`:''}</span><p style="margin:0">${AB[a].d}</p></button>`).join('')}
+      ${offer.map((a,i)=>`<button class="dcard" data-a="${i}"><b>${a}</b><span class="meta">${tl[AB[a].t]}${AB[a].t!=='passive'?` · ${costTxt(AB[a])} · cooldown ${AB[a].cd}`:''}</span><p style="margin:0">${AB[a].d}</p></button>`).join('')}
       <div class="row"><button class="btn pri" data-ok disabled>Keep these 2</button></div>`,
       (el,done)=>el.addEventListener('click',e=>{
         const b=e.target.closest('button');if(!b)return;
@@ -1357,14 +1425,14 @@ const UI={
   bet(g,{toCall,canRaise,pot,maxRaise,half,raiser,canary,hardhat,escape}){
     const me=g.actor||g.players[0];
     const raises=Array.from({length:maxRaise},(_,i)=>i+1);
-    if(toCall<=0)return choice('Your bet',`Pot is ${pot} coal. You have ${me.coal} coal.`,[{label:'Check',v:{act:'check'}}].concat(raises.map(a=>({label:`Raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||!g.canReach(me,a)}))));
-    const cost=half?Math.ceil(toCall/2):toCall,can=g.canReach(me,cost);
-    const btns=[{label:escape?'Fold':'Fold',v:{act:'fold'}},{label:`Call ${cost}${half?' (Canary half price)':''}`,v:{act:'call'},cls:'pri',disabled:!can}]
-      .concat(raises.map(a=>({label:`Re-raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||!g.canReach(me,toCall+a)})));
+    if(toCall<=0)return choice('Your bet',`Pot is ${pot} coal. You have ${me.coal} coal. A raise adds to the pot once, however many players call it.`,[{label:'Check',v:{act:'check'}}].concat(raises.map(a=>({label:`Raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||me.coal<a}))));
+    const cost=half?Math.ceil(toCall/2):toCall,can=me.coal>=cost;
+    const btns=[{label:'Fold',v:{act:'fold'}},{label:can?`Call ${cost}${half?' (Canary half price)':''}`:`All in · ${me.coal} coal`,v:{act:'call'},cls:'pri',disabled:me.coal<1}]
+      .concat(raises.map(a=>({label:`Re-raise ${a}`,v:{act:'raise',amt:a},cls:'emb',disabled:!canRaise||me.coal<toCall+a})));
     if(canary)btns.push({label:'Canary · peek, then call at half price',v:{act:'canary'},cls:'emb'});
     if(hardhat)btns.push({label:'Hard Hat · stay in without calling',v:{act:'hardhat'},cls:'emb'});
     if(escape)btns.push({label:'Escape Tunnel · fold and take your coal back',v:{act:'escape'},cls:'emb'});
-    return choice(`${raiser&&raiser!==me?raiser.name+' raised · call':'Call'} ${cost} coal?`,`Pot is ${pot} coal. Fold and you're out of this round${me.tw?' and lose your Trophy-wager stake':''}.${!can?' You can\'t cover this call.':''}`,btns);
+    return choice(`${raiser&&raiser!==me?raiser.name+' raised · call':'Call'} ${cost} coal?`,`Win the round and you get your ${cost} back plus the ${pot}-coal pot. Lose it and your ${cost} goes to the bank. Fold and you're out of this round${me.tw?' and lose your Trophy-wager stake':''}.${!can?` You have only ${me.coal} coal: go all in and you can win the pot only up to what you covered.`:''}`,btns);
   },
   sideBet(g,{folded,max:mxAllowed,hardhat}){
     const me=g.actor||g.players[0];if(me.coal<1)return Promise.resolve(null);let hh=false;
@@ -1395,7 +1463,7 @@ const UI={
     const what=r=>r.bet.type==='F'?`bet ${r.bet.amt} on ${r.target.name}`:`${r.bet.type==='H'?'Highest':'Lowest'} ${r.bet.amt}`;
     const rows=results.map(r=>`<li class="${r.p===me?'me':''}"><span class="ic ${r.won?'up':'dn'}">${r.won?'✓':'✕'}</span><span><b>${g.nm(r.p)}</b> · ${what(r)}${r.special?'<br><span class="small">Diamond/Thief can\'t win a side bet</span>':''}${r.note?`<br><span class="small">${r.note}</span>`:''}</span><span class="d ${r.won?'up':'dn'}">${r.delta>0?'+':'−'}${Math.abs(r.delta)}</span></li>`).join('');
     const tricks=`Tricks: ${g.active.map(p=>`${g.nm(p)} ${p.tricks}`).join(' · ')}`;
-    const nxt=g.trickNo<3&&g.leader?`<p style="text-align:center;margin:0;font-weight:700;color:var(--gold)">▶ ${g.nm(g.leader)==='You'?'You lead':g.leader.name+' leads'} the next trick${w?'':' (tie: same leader)'}</p>`:'';
+    const nxt=g.trickNo<3&&g.leader?`<p class="nxtlead">${LANTERN} ${g.nm(g.leader)==='You'?'You carry the lantern and lead':g.leader.name+' carries the lantern and leads'} the next trick${w?'':' (tie: same leader)'}</p>`:'';
     return new Promise(res=>{
       const el=document.createElement('div');el.className='res';
       el.innerHTML=`<div class="box" role="dialog" aria-live="polite">${head}${results.length?`<div class="small">Side bets</div><ul>${rows}</ul>`:''}<p class="small" style="text-align:center">${tricks}</p>${nxt}<button class="btn pri" style="flex:none">Continue</button></div>`;
@@ -1461,7 +1529,8 @@ const UI={
 const OPT_LABELS=[['abilities','Abilities','Draft 2 abilities each before the first deal'],['side','Side bets','Bet Highest or Lowest before each trick'],['wager','Trophy wager','Stake Trophies to make a round worth more'],['midRaise','Raises in tricks 2 and 3','Raise on your turn mid-round'],['coalWin','Coal win','First to 14 × players in coal wins'],['smart','Smart bots','Bots read their odds and save tiebreaker cards']];
 function loadOpts(){let o={...DEFAULT_OPTS};try{const j=JSON.parse(localStorage.getItem('dt-opts')||'null');if(j)o={...o,...j}}catch(e){}o.pool=(o.pool||[]).filter(a=>AB[a]);if(!o.pool.length)o.pool=Object.keys(AB);return o}
 function saveOpts(o){try{localStorage.setItem('dt-opts',JSON.stringify(o))}catch(e){}}
-const tl={turn:'On your turn',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
+const tl={turn:'On your turn',any:'Any time',after:'After you play',pre:'Before trick 1',inst:'Instant',passive:'Passive'};
+const costTxt=a=>[a.tro?`${a.tro} Trophy`:'',a.cost?`${a.cost} coal`:''].filter(Boolean).join(' + ')||'free';
 const RAW={};
 for(const m of ['trophyRaise','trophyCall','trophyReraise','trophyMatch','bet','sideBet','play','confirm','choose','pickPlayer','pickCards','reveal','draft']){
   const f=UI[m];RAW[m]=f;
@@ -1487,7 +1556,7 @@ function openStandings(){
     return`<tr class="${p===meP()?'me':''}"><td>${p.name}${p.you&&G.multi?' · at the phone':''}${p.alive?'':' · out'}${ab}</td><td class="n">${p.tro}</td><td class="n">${p.coal}</td></tr>`}).join('');
   sheet(`<h2>Standings</h2><p>First to ${G.target} Trophies${G.opts.coalWin?` or ${G.coalTarget} coal`:''} wins. The mine collapses after round 20.${G.opts.abilities?' Abilities show ✓ when ready, or rounds left.':''}</p><table class="tbl"><tr><td class="small">Player</td><td class="n small">Trophies</td><td class="n small">Coal</td></tr>${rows}</table><div class="row"><button class="btn pri" data-c>Close</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{plain:true});
 }
-function abilityRef(){return`<details><summary>All abilities</summary><ul>${Object.entries(AB).map(([n,a])=>`<li><b>${n}</b> · ${tl[a.t]}${a.t!=='passive'?`, ${a.cost?a.cost+' coal':'free'}, cooldown ${a.cd}`:''}. ${a.d}</li>`).join('')}</ul></details>`}
+function abilityRef(){return`<details><summary>All abilities</summary><ul>${Object.entries(AB).map(([n,a])=>`<li><b>${n}</b> · ${tl[a.t]}${a.t!=='passive'?`, ${costTxt(a)}, cooldown ${a.cd}`:''}. ${a.d}</li>`).join('')}</ul></details>`}
 let histEl=null;
 function openHistory(){
   if(!G||histEl)return;
@@ -1575,9 +1644,9 @@ function rulesHTML(){return`<details><summary>Rules in a minute</summary><ul>
 <li>Each round: pay the ante, get 5 cards. The turned-up card sets trump: one number higher (15 → 1).</li>
 <li>Play 4 tricks. Strongest card wins: a Thief (only if a Diamond is in the trick) › Diamond › trump number › higher number. Equal plain numbers tie and nobody wins.</li>
 <li>Most tricks wins the coal pot and 1 Trophy. Tied? Your unplayed 5th card is your tiebreaker.</li>
-<li>Bet before trick 1, and raise on your turn in tricks 2 and 3. Folding removes your card from the trick.</li>
+<li>Bet before trick 1, and raise on your turn in tricks 2 and 3, using only coal you have. A raise adds its amount to the pot once, however many call it. Everyone who calls risks that much: the round winner gets their own coal back plus the pot, and the other callers' coal goes to the bank. Short on coal? Go all in. Folding removes your card from the trick.</li>
 <li>Side bets before each trick: your card will be Highest or Lowest. With only 2 players left in the hand, they can't side-bet; folded players still can. Only a number card can win a side bet. Ties lose. Highest pays more than Lowest, and both pay more at bigger tables.</li>
-<li>Out of coal? A Trophy melts into 5 coal. First to the Trophy target wins, or to the coal target if Coal win is on.</li></ul></details>`}
+<li>Short of coal for the ante or an ability? A Trophy melts into 5 coal (never to bet). First to the Trophy target wins, or to the coal target if Coal win is on.</li></ul></details>`}
 
 function showSetup(){
   if(Net.role)netLeave();
@@ -1679,7 +1748,7 @@ const LESSONS=[
   {quiz:{type:'pick',prompt:'9s are trump. Tap the winner, or say nobody wins.',trump:9,cards:[C('N',12,3),C('N',12,0),C('N',5,2)],none:true,explain:'The two 12s are equal plain numbers, so they tie at the top and nobody wins the trick.'}},
  ]},
  {id:'round',title:'Rounds & the tiebreaker',mins:3,steps:[
-  {html:()=>`<ol class="flow"><li>Everyone pays the <b>ante</b> into the coal pot.</li><li>You're dealt <b>5 cards</b>, and the trump card is turned.</li><li>Betting, then <b>4 tricks</b>. Whoever won the last trick leads the next one.</li><li>Most tricks wins the <b>coal pot and 1 Trophy</b>.</li></ol>
+  {html:()=>`<ol class="flow"><li>Everyone pays the <b>ante</b> into the coal pot.</li><li>You're dealt <b>5 cards</b>, and the trump card is turned.</li><li>Betting, then <b>4 tricks</b>. Whoever won the last trick leads the next one. The leader's card shows a <b>lantern</b>: they go first into the shaft.</li><li>Most tricks wins the <b>coal pot and 1 Trophy</b>.</li></ol>
    <p>You hold 5 cards but play only 4. The one you never play is your <b>tiebreaker</b>. You don't pick it in advance: it's whatever is left after trick 4.</p>
    <p>If players tie for most tricks, they flip their tiebreakers. Ranking is the same, but <b>suit breaks every tie</b> here, so someone always wins.</p>`},
   {quiz:{type:'pick',prompt:'Tiebreaker! 9s are trump. Tap the winning card.',trump:9,strict:true,cards:[C('N',14,2),C('N',14,3),C('N',6,1)],explain:'Equal 14s, but in a tiebreaker suit decides: Platinum beats Gold.'}},
@@ -1688,10 +1757,11 @@ const LESSONS=[
  {id:'betting',title:'Coal & betting',mins:3,steps:[
   {html:()=>`<p><b>Coal</b> is your money. Everyone starts with 20 coal and 2 <b>Trophies</b>.</p>
    <ul><li>The <b>ante</b> rises: 1 coal for rounds 1–4, then 2, 3 and 4.</li>
-   <li><b>Raises</b> are 1 or 2 coal. Each betting window allows one raise and one re-raise. Call, re-raise or fold.</li>
+   <li><b>Raises</b> are 1 or 2 coal, paid from coal you actually have. Each betting window allows one raise and one re-raise. Call, re-raise or fold.</li>
+   <li>A raise adds its amount to the pot <b>once</b>, however many players call. Everyone who calls risks that much: the round winner gets their own coal back plus the pot, and the other callers' coal goes to the bank. Can't cover a call? Go <b>all in</b> with what you have.</li>
    <li>You can bet before trick 1, and <b>raise on your turn in tricks 2 and 3</b>, after seeing the cards played before you.</li>
    <li><b>Folding</b> takes you out of the round. If you'd already played a card this trick, it leaves the table, which can change who wins.</li>
-   <li>Out of coal? <b>Melt a Trophy into 5 coal.</b> You're knocked out only with no coal and no Trophies.</li></ul>`},
+   <li>Short of coal for the ante or an ability? <b>A Trophy melts into 5 coal.</b> Bets and raises use only coal you have. You're knocked out only with no coal and no Trophies.</li></ul>`},
   {html:()=>`<p>The <b>Trophy wager</b> makes a round worth more. The player with the fewest Trophies gets first chance to stake 1 Trophy, and others may call. One re-raise makes it +2.</p>
    <p>The best finisher among the callers gets their stake back plus the bonus. The other callers lose their stakes. You can stay out of the wager and still play for coal.</p>
    <p class="tip">Tip: tap the pot during a game to see exactly what everyone has in.</p>`},
@@ -1714,7 +1784,7 @@ const LESSONS=[
   {html:()=>`<p>With abilities on, everyone is offered 3 ability cards before the first deal and keeps 2 for the whole game.</p>
    <ul><li><b>On your turn:</b> tap the glowing medallion on the left of your hand.</li><li><b>After you play</b>, <b>before trick 1</b> and <b>Instant</b> abilities pop up when they apply.</li><li><b>Passive</b> ones are always on.</li></ul>
    <p>Most abilities cost coal, and all have a <b>cooldown</b> in rounds. A number on a medallion shows how many rounds until it's ready. <b>Cave-In</b> can cancel almost any ability as it's used.</p>`},
-  {html:()=>`<p>Swipe through all 22:</p><div class="abscroll">${Object.entries(AB).map(([n,a])=>`<div class="dcard"><b>${n}</b><span class="meta">${tl[a.t]}${a.t!=='passive'?` · ${a.cost?a.cost+' coal':'free'} · cooldown ${a.cd}`:''}</span><p style="margin:0">${a.d}</p></div>`).join('')}</div>`},
+  {html:()=>`<p>Swipe through all 22:</p><div class="abscroll">${Object.entries(AB).map(([n,a])=>`<div class="dcard"><b>${n}</b><span class="meta">${tl[a.t]}${a.t!=='passive'?` · ${costTxt(a)} · cooldown ${a.cd}`:''}</span><p style="margin:0">${a.d}</p></div>`).join('')}</div>`},
  ]},
  {id:'win',title:'Winning the game',mins:2,steps:[
   {html:()=>`<p>Win the game in any of three ways:</p>
@@ -2056,7 +2126,7 @@ function buildMirror(st){
         if(a.t==='passive')return{...base,state:'passive',usable:false,why:'Always on.'};
         if(s[0]==='c')return{...base,state:'cool',rounds:s[2],usable:false,why:`Ready in ${s[2]} round${s[2]>1?'s':''}.`};
         if(s[0]==='w')return{...base,state:'wait',usable:false,why:'Not enough coal.'};
-        if(a.t!=='turn')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
+        if(a.t!=='turn'&&a.t!=='any')return{...base,state:'ready',usable:false,why:a.t==='after'?'Offered right after you play a card.':a.t==='pre'?'Offered before trick 1.':'Offered automatically when it applies.'};
         return{...base,state:'ready',usable:!!s[1],why:s[1]?'':'Use it on your turn, when it applies.'};
       });
     };
