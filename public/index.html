@@ -21,6 +21,7 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -352,6 +353,19 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 .sortbox button.on{background:var(--gold);color:var(--ongold)}
 .prompt{max-width:calc(100% - 228px);white-space:normal!important;text-align:center;line-height:1.2;padding:5px 12px!important;border-radius:16px!important;font-size:12px!important}
 @media (max-width:460px){.codexbtn span{display:none}.codexbtn{padding:0!important;width:44px!important;justify-content:center}}
+
+/* decisions don't lock the table: everything above the sheet stays tappable for info */
+.scrim.ig{pointer-events:none;background:#0000004d}.scrim.ig .sheet{pointer-events:auto}
+.fixbox.stakes,.fixbox.standm{z-index:50}.fixbox.abinfo{z-index:52}
+.fixbox .fx{max-height:calc(100% - 24px);overflow:auto}
+.stab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px}
+.stab .abc{position:relative}
+/* round + code pill sits inside the top bar */
+.pill.round.two{top:calc(5px + env(safe-area-inset-top));padding:2px 14px 3px}
+.pill.round.two .pcode{min-height:18px;padding:0 8px}
+/* ability tabs hang below the card so the trick boxes stay clear */
+.abt{bottom:-19px!important}
+.pc:has(.abt){margin-bottom:14px!important}
 </style>
 
 <script id="engine">
@@ -1370,7 +1384,9 @@ function render(){
   if(h!==lastLayer){layer.innerHTML=h;lastLayer=h}
 }
 
+const INFO_ACTS=['stand','codex','hist','pot','code','fix'];
 layer.addEventListener('click',ev=>{
+  {const bb=ev.target.closest('button');if(bb&&sheetWrap.querySelector('.scrim.ig')&&!(INFO_ACTS.includes(bb.dataset.act)||bb.dataset.abi||bb.dataset.sort)){ev.stopImmediatePropagation();return}}
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='menu')return openMenu();
   if(b.dataset.act==='hist')return openHistory();
@@ -1459,7 +1475,7 @@ function sheet(html,bind,opts={}){
   const inGame=!!G&&!opts.plain;
   return new Promise(res=>{
     const top=inGame?`<div class="sh-top"><span class="small">${opts.label||'Your decision'}</span><span class="shbtns">${G.opts&&G.opts.abilities?`<button class="grab" data-codexb aria-label="Ability codex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Abilities</button>`:''}${G.hist&&G.hist.length?`<button class="grab" data-histb aria-label="Hand history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>`:''}<button class="grab" data-hide aria-label="Hide this to see the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>See table</button></span></div>${opts.noHand?'':handStrip()}`:'';
-    sheetWrap.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">${top}${html}</div></div>`;
+    sheetWrap.innerHTML=`<div class="scrim ${inGame?'ig':''}"><div class="sheet" role="dialog" aria-modal="true">${top}${html}</div></div>`;
     const scrim=sheetWrap.querySelector('.scrim'),el=sheetWrap.querySelector('.sheet');
     const done=v=>{sheetWrap.innerHTML='';res(v)};
     el.addEventListener('click',e=>{
@@ -1652,8 +1668,8 @@ function holders(n){
   if(!hs.length)return'';
   return hs.map(p=>{const r=abLeft(p,n);return`<b>${esc(G.nm(p))}</b> <span class="small">${AB[n].t==='passive'?'always on':r?`ready in ${r} round${r>1?'s':''}`:'ready'}</span>`}).join(' · ');
 }
-function modal(html,bind,label){
-  const el=document.createElement('div');el.className='fixbox abm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',label);
+function modal(html,bind,label,cls='abm'){
+  const el=document.createElement('div');el.className='fixbox '+cls;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',label);
   el.innerHTML=`<div class="fx">${html}</div>`;stage.appendChild(el);
   const prev=document.activeElement;
   const close=()=>{el.remove();if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true})};
@@ -1665,13 +1681,13 @@ function modal(html,bind,label){
 }
 function openAbInfo(n,p){
   const a=AB[n];if(!a)return;
-  document.querySelectorAll('.abm').forEach(x=>x.remove());
+  document.querySelectorAll('.abinfo').forEach(x=>x.remove());
   const r=p?abLeft(p,n):0;
   modal(`<div class="abh"><span class="abmed">${a.code}</span><div><h2>${esc(n)}</h2><div class="small">${abMeta(n)}</div></div></div>
     <p style="margin:0">${a.d}</p>
     ${p?`<p class="small" style="margin:0">${esc(G.nm(p))} ${G.nm(p)==='You'?'have':'has'} it · ${a.t==='passive'?'always on':r?`ready in ${r} round${r>1?'s':''}`:'ready to use'}</p>`:''}
     <div class="row"><button class="btn" data-cx>All abilities</button><button class="btn pri" data-x>Close</button></div>`,
-  (el,close)=>el.querySelector('[data-cx]').onclick=()=>{close();openCodex(n)},n);
+  (el,close)=>el.querySelector('[data-cx]').onclick=()=>{close();openCodex(n)},n,'abm abinfo');
 }
 function openCodex(focus){
   if(document.querySelector('.codex'))return;
@@ -1699,23 +1715,27 @@ function openCodex(focus){
 }
 
 function openStakes(){
-  if(!G||sheetWrap.innerHTML)return;
+  if(!G||document.querySelector('.stakes'))return;
   const inRound=G.active||[];
   const rows=G.players.filter(p=>p.alive).map(p=>{
-    const st=inRound.includes(p)?(p.cap!=null?'In · capped by Hard Hat':'In'):(G.folded||[]).includes(p)?'Folded':'Out';
-    const bet=p.bet?`${p.bet.type==='F'?'on '+G.players[p.bet.target].name:p.bet.type==='H'?'Highest':'Lowest'} ${p.bet.amt}`:'–';
-    return`<tr class="${p===meP()?'me':''}"><td>${p.name}<br><span class="small">${st}</span></td><td class="n">${p.contrib||0}</td><td class="n">${p.tw||'–'}</td><td class="n">${bet}</td></tr>`}).join('');
+    const st=inRound.includes(p)?(p.cap!=null?'In · all in / capped':'In'):(G.folded||[]).includes(p)?'Folded':'Out';
+    const bet=p.bet?`${p.bet.type==='F'?'on '+esc(G.players[p.bet.target].name):p.bet.type==='H'?'Highest':'Lowest'} ${p.bet.amt}`:'–';
+    return`<tr class="${p===meP()?'me':''}"><td>${esc(p.name)}<br><span class="small">${st}</span></td><td class="n">${p.contrib||0}</td><td class="n">${p.tw||'–'}</td><td class="n">${bet}</td></tr>`}).join('');
   const tw=inRound.filter(p=>p.tw);
-  sheet(`<h2>What's at stake</h2><p>The round winner takes the <b>${G.pot||0}-coal pot</b> and 1 Trophy.${G.twLevel&&tw.length?` The best finisher among ${tw.map(p=>p.name).join(', ')} also gets their Trophy stake back plus ${G.twLevel}.`:''} Side bets settle after each trick.</p>
-    <table class="tbl"><tr><td class="small">Player</td><td class="n small">Coal in pot</td><td class="n small">Trophy wager</td><td class="n small">Side bet</td></tr>${rows}</table>
-    <div class="row"><button class="btn pri" data-c>Close</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{plain:true});
+  modal(`<h2>What's at stake</h2><p style="margin:0">The round winner takes the <b>${G.pot||0}-coal pot</b>, gets their own stake back, and wins 1 Trophy.${G.twLevel&&tw.length?` The best finisher among ${tw.map(p=>esc(p.name)).join(', ')} also gets their Trophy stake back plus ${G.twLevel}.`:''} Side bets settle after each trick.</p>
+    <table class="tbl"><tr><td class="small">Player</td><td class="n small">Coal in</td><td class="n small">Trophy wager</td><td class="n small">Side bet</td></tr>${rows}</table>
+    <div class="row"><button class="btn pri" data-x>Close</button></div>`,null,"What's at stake",'stakes');
 }
 function openStandings(){
-  if(!G||sheetWrap.innerHTML)return;
+  if(!G||document.querySelector('.standm'))return;
   const rows=[...G.players].sort((a,b)=>b.tro-a.tro||b.coal-a.coal).map(p=>{
-    const ab=G.opts.abilities?`<br><span class="small">${p.abil.map(a=>{const l=(p.cd[a]||0)-G.round;return a+(AB[a].t==='passive'?'':l>0?` (${l})`:' ✓')}).join(' · ')}</span>`:'';
-    return`<tr class="${p===meP()?'me':''}"><td>${p.name}${p.you&&G.multi?' · at the phone':''}${p.alive?'':' · out'}${ab}</td><td class="n">${p.tro}</td><td class="n">${p.coal}</td></tr>`}).join('');
-  sheet(`<h2>Standings</h2><p>First to ${G.target} Trophies${G.opts.coalWin?` or ${G.coalTarget} coal`:''} wins. The mine collapses after round 20.${G.opts.abilities?' Abilities show ✓ when ready, or rounds left.':''}</p><table class="tbl"><tr><td class="small">Player</td><td class="n small">Trophies</td><td class="n small">Coal</td></tr>${rows}</table><div class="row"><button class="btn pri" data-c>Close</button></div>`,(el,done)=>el.addEventListener('click',e=>{if(e.target.closest('[data-c]'))done()}),{plain:true});
+    const ab=G.opts.abilities&&p.abil.length?`<div class="stab">${p.abil.filter(a=>AB[a]).map(a=>{const l=abLeft(p,a);
+      return`<button class="abc ${l?'cd':''}" data-abi="${esc(a)}" data-pi="${p.i}" aria-label="${esc(a)}${AB[a].t==='passive'?', always on':l?`, ready in ${l} round${l>1?'s':''}`:', ready'}. What does it do?">${AB[a].code}${l?`<i>${l}</i>`:''}</button><span class="small">${esc(a)}${AB[a].t==='passive'?'':l?` · ${l}`:' ✓'}</span>`}).join('')}</div>`:'';
+    return`<tr class="${p===meP()?'me':''}"><td>${esc(p.name)}${p.you&&G.multi?' · at the phone':''}${p.alive?'':' · out'}${ab}</td><td class="n">${p.tro}</td><td class="n">${p.coal}</td></tr>`}).join('');
+  modal(`<h2>Standings</h2><p style="margin:0">First to ${G.target} Trophies${G.opts.coalWin?` or ${G.coalTarget} coal`:''} wins. The mine collapses after round 20.${G.opts.abilities?' Tap an ability to see what it does. ✓ means ready; a number is rounds left.':''}</p>
+    <table class="tbl"><tr><td class="small">Player</td><td class="n small">Trophies</td><td class="n small">Coal</td></tr>${rows}</table>
+    <div class="row"><button class="btn pri" data-x>Close</button></div>`,
+    (el)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-abi]');if(b){e.stopPropagation();openAbInfo(b.dataset.abi,G.players[+b.dataset.pi])}}),'Standings','standm');
 }
 function abilityRef(){return`<details><summary>All abilities</summary><ul>${Object.entries(AB).map(([n,a])=>`<li><b>${n}</b> · ${tl[a.t]}${a.t!=='passive'?`, ${costTxt(a)}, cooldown ${a.cd}`:''}. ${a.d}</li>`).join('')}</ul></details>`}
 let histEl=null;
