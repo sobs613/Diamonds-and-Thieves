@@ -26,6 +26,7 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1453,7 +1454,7 @@ function orderedHand(p){
   layer.addEventListener('pointerdown',e=>{
     const el=e.target.closest('.hc');if(!el||e.button>0)return;
     if(sheetWrap.querySelector('.scrim.ig'))return;
-    d={el,id:+el.dataset.card,x0:e.clientX,y0:e.clientY,on:false,pid:e.pointerId};
+    d={el,id:+el.dataset.card,x0:e.clientX,y0:e.clientY,on:false,pid:e.pointerId,base:el.style.transform};
   });
   layer.addEventListener('pointermove',e=>{
     if(!d||e.pointerId!==d.pid)return;
@@ -1480,7 +1481,8 @@ function orderedHand(p){
       if(d.slot)d.slot.classList.add('hot');d.el.classList.add('toplay');
     }else{
       // magnetic: stays on the hand line, only slides sideways
-      const cx=Math.max(d.others.length?d.others[0].c-d.w*.6:d.c0,Math.min(d.others.length?d.others[d.others.length-1].c+d.w*.6:d.c0,d.c0+dx));
+      const lo=Math.min(d.c0,d.others.length?d.others[0].c-d.w*.6:d.c0),hi=Math.max(d.c0,d.others.length?d.others[d.others.length-1].c+d.w*.6:d.c0);
+      const cx=Math.max(lo,Math.min(hi,d.c0+dx));
       d.el.style.transform=`translate(${cx-d.c0}px,-18px) rotate(0deg) scale(1.06)`;
       if(d.slot)d.slot.classList.remove('hot');d.el.classList.remove('toplay');
       const idx=d.others.filter(o=>o.c<cx).length;d.idx=idx;
@@ -1496,7 +1498,8 @@ function orderedHand(p){
     dragJust=true;setTimeout(()=>{dragJust=false},350);
     if(cur.mark)cur.mark.remove();if(cur.slot)cur.slot.classList.remove('hot');
     cur.others.forEach(o=>o.el.style.translate='');
-    cur.el.classList.remove('dragging','toplay');
+    cur.el.classList.remove('dragging','toplay');cur.el.style.transform=cur.base;
+    lastLayer='';  // always rebuild the hand after a drag, even if the order didn't change
     const me=meP();if(!me){setTimeout(render,0);return}
     if(cur.mode==='table'&&playResolve){
       const c=me.hand.find(x=>x.id===cur.id);const r=playResolve;playResolve=null;sel=null;
