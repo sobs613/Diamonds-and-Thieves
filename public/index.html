@@ -25,6 +25,7 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -375,6 +376,11 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 /* the waiting bar never blocks the table: only its own button takes taps */
 #netbar{pointer-events:none;max-width:calc(100% - 232px)!important;white-space:normal!important;flex-wrap:wrap;gap:6px!important;font-size:12px;line-height:1.2}
 #netbar button{pointer-events:auto}
+
+.insmark{position:absolute;width:4px;margin-left:-2px;border-radius:2px;background:#F2C35A;box-shadow:0 0 12px #F2C35A,0 0 24px #F2C35A88;z-index:59;pointer-events:none;display:none}
+.hc{transition:transform .15s,translate .12s}
+.hc.toplay{filter:drop-shadow(0 0 14px #F2C35A)}
+.slot.hot{background:#F2C35A33;transform:scale(1.12);box-shadow:0 0 28px #F2C35A}
 </style>
 
 <script id="engine">
@@ -1440,29 +1446,67 @@ function orderedHand(p){
   return o.map(id=>p.hand.find(c=>c.id===id)).filter(Boolean);
 }
 (()=>{
+  // Drag a card: it slides magnetically along your hand (a glowing marker shows where it will land),
+  // or, when it's your turn and the card is playable, lift it up onto the table to play it.
   let d=null;
+  const stageXY=e=>{const r=stage.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
   layer.addEventListener('pointerdown',e=>{
     const el=e.target.closest('.hc');if(!el||e.button>0)return;
-    d={el,id:+el.dataset.card,x0:e.clientX,y0:e.clientY,on:false,pid:e.pointerId,base:el.style.transform};
+    if(sheetWrap.querySelector('.scrim.ig'))return;
+    d={el,id:+el.dataset.card,x0:e.clientX,y0:e.clientY,on:false,pid:e.pointerId};
   });
   layer.addEventListener('pointermove',e=>{
     if(!d||e.pointerId!==d.pid)return;
     const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
-    if(!d.on&&Math.hypot(dx,dy)>10){d.on=true;try{d.el.setPointerCapture(d.pid)}catch(x){}d.el.classList.add('dragging')}
-    if(d.on){e.preventDefault();d.el.style.transform=`translate(${dx}px,${Math.min(0,dy)-14}px) rotate(0deg) scale(1.06)`}
+    if(!d.on){
+      if(Math.hypot(dx,dy)<10)return;
+      d.on=true;try{d.el.setPointerCapture(d.pid)}catch(x){}
+      d.el.classList.add('dragging');
+      const sr=stage.getBoundingClientRect(),r=d.el.getBoundingClientRect();
+      d.top=r.top-sr.top;d.w=r.width;
+      d.others=[...layer.querySelectorAll('.hc')].filter(x=>x!==d.el).map(x=>{const q=x.getBoundingClientRect();return{el:x,id:+x.dataset.card,c:q.left-sr.left+q.width/2}}).sort((a,b)=>a.c-b.c);
+      d.c0=r.left-sr.left+r.width/2;
+      d.canPlay=!d.el.classList.contains('off')&&!!playResolve;
+      d.mark=document.createElement('div');d.mark.className='insmark';layer.appendChild(d.mark);
+      d.slot=layer.querySelector('.slot');
+    }
+    e.preventDefault();
+    const p=stageXY(e);
+    const toTable=d.canPlay&&p.y<d.top-24;
+    d.mode=toTable?'table':'hand';
+    if(toTable){
+      d.el.style.transform=`translate(${dx}px,${dy}px) rotate(0deg) scale(1.08)`;
+      d.mark.style.display='none';d.others.forEach(o=>o.el.style.translate='');
+      if(d.slot)d.slot.classList.add('hot');d.el.classList.add('toplay');
+    }else{
+      // magnetic: stays on the hand line, only slides sideways
+      const cx=Math.max(d.others.length?d.others[0].c-d.w*.6:d.c0,Math.min(d.others.length?d.others[d.others.length-1].c+d.w*.6:d.c0,d.c0+dx));
+      d.el.style.transform=`translate(${cx-d.c0}px,-18px) rotate(0deg) scale(1.06)`;
+      if(d.slot)d.slot.classList.remove('hot');d.el.classList.remove('toplay');
+      const idx=d.others.filter(o=>o.c<cx).length;d.idx=idx;
+      const L=d.others[idx-1],R=d.others[idx];
+      const mx=L&&R?(L.c+R.c)/2:L?L.c+d.w*.45:R?R.c-d.w*.45:cx;
+      d.mark.style.display='block';d.mark.style.left=mx+'px';d.mark.style.top=(d.top-6)+'px';d.mark.style.height=(d.el.offsetHeight+12)+'px';
+      d.others.forEach((o,k)=>o.el.style.translate=k<idx?'-8px 0':'8px 0');
+    }
   });
   const end=e=>{
     if(!d||e.pointerId!==d.pid)return;
     const cur=d;d=null;if(!cur.on)return;
     dragJust=true;setTimeout(()=>{dragJust=false},350);
-    const me=meP();if(!me)return;
-    const r=cur.el.getBoundingClientRect(),cx=r.left+r.width/2;
-    const others=[...layer.querySelectorAll('.hc')].filter(x=>x!==cur.el).map(x=>{const q=x.getBoundingClientRect();return{id:+x.dataset.card,c:q.left+q.width/2}});
-    const idx=others.filter(o=>o.c<cx).length;
-    const order=others.sort((a,b)=>a.c-b.c).map(o=>o.id);order.splice(idx,0,cur.id);
-    handOrder[me.i]=order;
-    if(sortMode){sortMode='';try{localStorage.setItem('dt-sort','')}catch(x){}}
-    cur.el.classList.remove('dragging');
+    if(cur.mark)cur.mark.remove();if(cur.slot)cur.slot.classList.remove('hot');
+    cur.others.forEach(o=>o.el.style.translate='');
+    cur.el.classList.remove('dragging','toplay');
+    const me=meP();if(!me){setTimeout(render,0);return}
+    if(cur.mode==='table'&&playResolve){
+      const c=me.hand.find(x=>x.id===cur.id);const r=playResolve;playResolve=null;sel=null;
+      if(c){r({type:'play',card:c});setTimeout(render,0);return}
+    }
+    if(cur.mode==='hand'&&cur.idx!=null){
+      const order=cur.others.map(o=>o.id);order.splice(cur.idx,0,cur.id);
+      handOrder[me.i]=order;
+      if(sortMode){sortMode='';try{localStorage.setItem('dt-sort','')}catch(x){}}
+    }
     setTimeout(render,0);
   };
   layer.addEventListener('pointerup',end);layer.addEventListener('pointercancel',end);
