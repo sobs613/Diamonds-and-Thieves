@@ -18,6 +18,7 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -312,6 +313,13 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 .pc:not(.turn):not(.won):has(.fl.ld){box-shadow:0 5px 12px #0009,0 -6px 16px -4px #F2B85A99}
 .nxtlead{text-align:center;margin:0;font-weight:700;color:var(--gold);display:flex;align-items:center;justify-content:center;gap:6px}
 .nxtlead .lant{color:var(--gold);width:16px;height:19px}
+
+/* game code lives inside the round pill */
+.pill.round.two{flex-direction:column;gap:0;height:auto;min-height:36px;padding:3px 14px 4px;border-radius:16px}
+.pill.round.two .r1{display:flex;align-items:center;gap:8px;line-height:16px}
+.pcode{border:0;background:transparent;padding:1px 8px;min-height:20px;border-radius:999px;font-size:11px;font-weight:600;color:var(--sub);line-height:16px}
+.pcode b{font:700 12px Cinzel,serif;letter-spacing:.14em;color:var(--gold)}
+@media (hover:hover){.pcode:hover{background:#ffffff14}}
 </style>
 
 <script id="engine">
@@ -1255,10 +1263,10 @@ function render(){
   const g=geom(),n=G.n;
   let h=trackSVG(g);
   h+=`<button class="ibtn" style="left:14px" aria-label="Menu" data-act="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`;
-  if(G.online&&Net.code)h+=`<button class="codechip" data-act="code" aria-label="Game code ${Net.code.toUpperCase()}">Code <b>${esc(Net.code.toUpperCase())}</b></button>`;
   h+=`<button class="ibtn" style="right:66px" aria-label="Hand history" data-act="hist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>`;
   h+=`<button class="ibtn" style="right:14px" aria-label="Standings" data-act="stand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8"/></svg></button>`;
-  h+=`<div class="pill round"><span style="font:700 14px Cinzel,serif;color:var(--gold)">${G.round?'Round '+G.round:'Draft'}</span><span style="font-size:12px;color:var(--sub)">${G.phase==='play'||G.phase==='side'||G.phase==='result'?`Trick ${G.trickNo+1} of 4`:`Ante ${G.ante||1}`}</span></div>`;
+  {const rd=`<span style="font:700 ${G.online&&Net.code?13:14}px Cinzel,serif;color:var(--gold)">${G.round?'Round '+G.round:'Draft'}</span><span style="font-size:12px;color:var(--sub)">${G.phase==='play'||G.phase==='side'||G.phase==='result'?`Trick ${G.trickNo+1} of 4`:`Ante ${G.ante||1}`}</span>`;
+   h+=G.online&&Net.code?`<div class="pill round two"><div class="r1">${rd}</div><button class="pcode" data-act="code" aria-label="Game code ${esc(Net.code.toUpperCase())}. Tap for rejoin help">Code <b>${esc(Net.code.toUpperCase())}</b></button></div>`:`<div class="pill round">${rd}</div>`;}
   // seats
   const me=meP();
   for(const p of G.players){
