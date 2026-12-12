@@ -19,6 +19,8 @@
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
+<meta name="claude:search" content="A playable phone prototype of Diamonds &amp; Thieves, a mining-themed trick-taking card game. Players sit at a green felt table with a wooden rail, alone against computer opponents or with friends passing one phone, draft special abilities, bet coal, place side bets and play four tricks a round to win Trophies. A setup checklist turns features on or off, and a stakes view shows who is in for what. Like poker crossed with Oh Hell.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +35,7 @@
 html,body{margin:0;height:100%;background:var(--room);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:default}
-@media (hover:hover){.ibtn:hover,.btn:not(:disabled):hover,.opt:hover,.tile:hover,.dcard:hover,.chip:not(:disabled):hover,.med:hover,.codechip:hover,.grab:hover,.hc:not([disabled]):hover{filter:brightness(1.15)}}
+@media (hover:hover){.ibtn:hover,.btn:not(:disabled):hover,.opt:hover,.tile:hover,.dcard:hover,.chip:not(:disabled):hover,.med:hover,.codechip:hover,.grab:hover,.hc:not(.off):hover{filter:brightness(1.15)}}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .learn{position:absolute;inset:0;z-index:40;background:var(--sheet);overflow:auto;animation:up .25s ease-out}
@@ -172,7 +174,9 @@ html,body{background:#0C0907}
 <style>
 .hand{position:absolute;left:0;right:0;height:130px}
 .hc{position:absolute;bottom:0;padding:0;border:0;background:none;transition:transform .15s}
-.hc[disabled]{cursor:default}
+.hc.off{cursor:grab}
+.hc{touch-action:none}
+.hc.dragging{z-index:60;transition:none!important;cursor:grabbing;filter:drop-shadow(0 12px 16px #000a)}
 .chip{position:absolute;width:54px;height:54px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,var(--ember) 0 58%,#F2EEE7 58% 62%,#C4602A 62%);box-shadow:0 3px 0 #7A3712,0 6px 12px #00000066;font:700 17px Cinzel,serif;color:#1A1917}
 .chip[disabled]{filter:grayscale(1) brightness(.6);box-shadow:none;cursor:default}
 .clab{position:absolute;width:70px;text-align:center;font-size:10px;font-weight:600;color:var(--sub)}
@@ -320,6 +324,34 @@ input[type=text]{font:16px Inter;width:100%;min-height:48px;border-radius:12px;b
 .pcode{border:0;background:transparent;padding:1px 8px;min-height:20px;border-radius:999px;font-size:11px;font-weight:600;color:var(--sub);line-height:16px}
 .pcode b{font:700 12px Cinzel,serif;letter-spacing:.14em;color:var(--gold)}
 @media (hover:hover){.pcode:hover{background:#ffffff14}}
+
+/* ability tabs on player cards */
+.abt{position:absolute;left:6px;bottom:-10px;display:flex;gap:3px;z-index:1}
+.abc{position:relative;min-width:30px;height:20px;padding:0 6px;border-radius:6px;border:1px solid #F2B85A;background:#2A1F14;color:#F7D98A;font:800 10px/18px Inter,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 2px 4px #0009}
+.abc::after{content:"";position:absolute;inset:-8px -3px}
+.abc.cd{border-color:#7A6E60;color:#B9AE9F;background:#1E1915}
+.abc i{position:absolute;top:-7px;right:-6px;min-width:14px;height:14px;border-radius:7px;background:#5A5048;color:#F2EEE7;font:800 9px/14px Inter,system-ui,sans-serif;font-style:normal;text-align:center}
+:root[data-theme=light] .abc{background:#FFF7E3;color:#6A4A0C;border-color:#C99A35}
+:root[data-theme=light] .abc.cd{background:#EEE7DC;color:#7A6E60;border-color:#B9AE9F}
+.pc:has(.abt){margin-bottom:8px}
+.codexbtn{left:12px;bottom:calc(10px + env(safe-area-inset-bottom));top:auto!important;width:auto!important;padding:0 12px 0 10px;border-radius:999px!important;gap:6px;display:flex;align-items:center;font-size:12px;font-weight:700}
+#netbar{max-width:calc(100% - 140px)!important}
+.abm .fx{gap:12px}
+.abh{display:flex;align-items:center;gap:12px}.abh h2{margin:0}
+.abmed{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 15px Cinzel,serif;color:var(--gold);border:2px solid var(--gold);background:var(--plate)}
+.seg .btn.on{background:var(--gold);color:var(--ongold);border-color:var(--gold)}
+.cxl{display:flex;flex-direction:column;gap:8px}
+.cxi{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.cxi p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.cxi.hl{border:2px solid var(--gold)}
+.cxh{margin-top:6px;font-size:13px}
+.codex{z-index:46}
+
+.sortbox{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--plate);border:1px solid var(--pline);z-index:3;font-size:12px}
+.sortbox button{min-height:34px;padding:0 10px;border-radius:999px;border:0;background:transparent;color:var(--ink);font-weight:700;font-size:12px}
+.sortbox button.on{background:var(--gold);color:var(--ongold)}
+.prompt{max-width:calc(100% - 228px);white-space:normal!important;text-align:center;line-height:1.2;padding:5px 12px!important;border-radius:16px!important;font-size:12px!important}
+@media (max-width:460px){.codexbtn span{display:none}.codexbtn{padding:0!important;width:44px!important;justify-content:center}}
 </style>
 
 <script id="engine">
@@ -1242,7 +1274,13 @@ function pcHTML(p,me){
     <div class="bar coal" title="${p.coal} coal">${ICO.coal}<span class="tr"><i style="width:${cpct}%"></i></span><em>${p.coal}</em></div>
     <div class="bar trb" title="${p.tro} of ${G.target} Trophies">${ICO.tro}<span class="pips">${pips}</span><em>${p.tro}</em></div>
     <div class="pf"><span class="tk" title="${p.tricks} tricks this round">${tricks}</span>${inPot}</div>
-    ${bands?`<div class="bands">${bands}</div>`:''}${state}</div>`;
+    ${bands?`<div class="bands">${bands}</div>`:''}${state}${abTabs(p,isMe)}</div>`;
+}
+function abLeft(p,n){return Math.max(0,(p.cd[n]||0)-G.round)}
+function abTabs(p,isMe){
+  if(!G.opts.abilities||isMe||!p.abil||!p.abil.length)return'';
+  return`<div class="abt">${p.abil.filter(n=>AB[n]).map(n=>{const r=abLeft(p,n);
+    return`<button class="abc ${r?'cd':''}" data-abi="${esc(n)}" data-pi="${p.i}" aria-label="${esc(p.name)}'s ${esc(n)}${r?`, ready in ${r} round${r>1?'s':''}`:AB[n].t==='passive'?', always on':', ready'}. What does it do?">${AB[n].code}${r?`<i>${r}</i>`:''}</button>`}).join('')}</div>`;
 }
 
 // Don't rebuild the screen while a mouse button or finger is down, so a click always lands on the button it started on.
@@ -1262,6 +1300,7 @@ function render(){
   {const gz=geom();stage.style.setProperty('--za',gz.y0+54+'px');stage.style.setProperty('--zw',Math.max(170,gz.x1-gz.x0-104)+'px')}
   const g=geom(),n=G.n;
   let h=trackSVG(g);
+  if(G.opts.abilities)h+=`<button class="ibtn codexbtn" data-act="codex" aria-label="Ability codex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/></svg><span>Abilities</span></button>`;
   h+=`<button class="ibtn" style="left:14px" aria-label="Menu" data-act="menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>`;
   h+=`<button class="ibtn" style="right:66px" aria-label="Hand history" data-act="hist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>`;
   h+=`<button class="ibtn" style="right:14px" aria-label="Standings" data-act="stand"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8"/></svg></button>`;
@@ -1297,15 +1336,16 @@ function render(){
   const myOut=G.folded&&G.folded.includes(me);
   h+=`<div class="seatc mec" style="left:${g.cx}px;top:${g.y1}px">${pcHTML(me,me)}</div>`;
   // hand
-  const hand=me.alive?me.hand:[];const k=hand.length,cw=Math.min(76,Math.round(g.W*.19)),sp=k>1?Math.min(cw-12,(g.W-148-cw)/(k-1)):0;
+  const hand=me.alive?orderedHand(me):[];const k=hand.length,cw=Math.min(76,Math.round(g.W*.19)),sp=k>1?Math.min(cw-12,(g.W-148-cw)/(k-1)):0;
   h+=`<div class="hand" style="top:${g.bottom+24}px">`;
   const hidden=G.multi&&!G.revealed;
   hand.forEach((c,i)=>{
     const o=i-(k-1)/2,x=g.cx+o*sp-cw/2,rot=o*7,y=Math.abs(o)*8,isSel=sel===c.id;
     const ok=myTurnPlay&&(!playOpts||!playOpts.legal||playOpts.legal.some(x=>x&&x.id===c.id));
-    h+=`<button class="hc" data-card="${c.id}" ${ok?'':'disabled'} aria-label="${cardName(c)}${isSel?', selected, tap again to play':''}" style="left:${x}px;transform:translateY(${isSel?y-20:y}px) rotate(${rot}deg);${myTurnPlay&&!ok?'opacity:.45':''}">${hidden?backHTML(cw):cardHTML(c,cw,isSel?'sel':'')}</button>`;
+    h+=`<button class="hc ${ok?'':'off'}" data-card="${c.id}" ${ok?'':'aria-disabled="true"'} aria-label="${cardName(c)}${isSel?', selected, tap again to play':ok?'':', drag to reorder'}" style="left:${x}px;transform:translateY(${isSel?y-20:y}px) rotate(${rot}deg);${myTurnPlay&&!ok?'opacity:.45':''}">${hidden?backHTML(cw):cardHTML(c,cw,isSel?'sel':'')}</button>`;
   });
   h+='</div>';
+  if(k>1&&!hidden)h+=`<div class="sortbox" role="group" aria-label="Sort your hand"><button data-sort="suit" class="${sortMode==='suit'?'on':''}" aria-pressed="${sortMode==='suit'}" aria-label="Sort by suit">Suit</button><button data-sort="num" class="${sortMode==='num'?'on':''}" aria-pressed="${sortMode==='num'}" aria-label="Sort by number">1–15</button></div>`;
   // chips
   const canRaise=myTurnPlay&&playOpts&&playOpts.canRaise;
   const cy1=g.bottom+30,mx=G.maxRaise(me);
@@ -1336,10 +1376,14 @@ layer.addEventListener('click',ev=>{
   if(b.dataset.act==='hist')return openHistory();
   if(b.dataset.act==='code')return openCode();
   if(b.dataset.act==='fix')return openFix();
+  if(b.dataset.act==='codex')return openCodex();
+  if(b.dataset.abi)return openAbInfo(b.dataset.abi,G.players[+b.dataset.pi]);
   if(b.dataset.act==='stand')return openStandings();
   if(b.dataset.ab)return abilityTap(b.dataset.ab);
   if(b.dataset.act==='pot')return openStakes();
   if(b.dataset.raise&&!b.disabled&&playResolve&&playOpts&&playOpts.canRaise){const r=playResolve;playResolve=null;sel=null;r({type:'raise',amt:+b.dataset.raise});return}
+  if(b.dataset.sort){sortMode=sortMode===b.dataset.sort?'':b.dataset.sort;try{localStorage.setItem('dt-sort',sortMode)}catch(x){}const me=meP();if(me&&sortMode)handOrder[me.i]=sortIds(me.hand,sortMode);render();return}
+  if(b.dataset.card&&(dragJust||b.classList.contains('off'))){dragJust=false;return}
   if(b.dataset.card&&playResolve){
     const id=+b.dataset.card;
     if(sel===id){const c=meP().hand.find(x=>x.id===id);const r=playResolve;playResolve=null;sel=null;r({type:'play',card:c})}
@@ -1347,6 +1391,57 @@ layer.addEventListener('click',ev=>{
   }
 });
 addEventListener('resize',()=>render());
+// ---------- hand order: sort buttons + drag to rearrange (display only) ----------
+let sortMode='';try{sortMode=localStorage.getItem('dt-sort')||''}catch(e){}
+const handOrder={};let dragJust=false;
+const SP={D:1,T:0};
+function sortIds(hand,mode){
+  const sp=c=>c.k==='N'?2:SP[c.k];
+  const a=[...hand];
+  if(mode==='suit')a.sort((x,y)=>sp(y)-sp(x)||y.s-x.s||y.n-x.n);
+  else a.sort((x,y)=>sp(y)-sp(x)||y.n-x.n||y.s-x.s);
+  return a.map(c=>c.id);
+}
+function orderedHand(p){
+  const ids=p.hand.map(c=>c.id);let o=(handOrder[p.i]||[]).filter(id=>ids.includes(id));
+  const fresh=ids.filter(id=>!o.includes(id));
+  if(fresh.length){
+    if(!o.length&&sortMode)o=sortIds(p.hand,sortMode);
+    else if(sortMode){o=sortIds(p.hand,sortMode)}
+    else o=o.concat(fresh);
+  }
+  handOrder[p.i]=o;
+  return o.map(id=>p.hand.find(c=>c.id===id)).filter(Boolean);
+}
+(()=>{
+  let d=null;
+  layer.addEventListener('pointerdown',e=>{
+    const el=e.target.closest('.hc');if(!el||e.button>0)return;
+    d={el,id:+el.dataset.card,x0:e.clientX,y0:e.clientY,on:false,pid:e.pointerId,base:el.style.transform};
+  });
+  layer.addEventListener('pointermove',e=>{
+    if(!d||e.pointerId!==d.pid)return;
+    const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+    if(!d.on&&Math.hypot(dx,dy)>10){d.on=true;try{d.el.setPointerCapture(d.pid)}catch(x){}d.el.classList.add('dragging')}
+    if(d.on){e.preventDefault();d.el.style.transform=`translate(${dx}px,${Math.min(0,dy)-14}px) rotate(0deg) scale(1.06)`}
+  });
+  const end=e=>{
+    if(!d||e.pointerId!==d.pid)return;
+    const cur=d;d=null;if(!cur.on)return;
+    dragJust=true;setTimeout(()=>{dragJust=false},350);
+    const me=meP();if(!me)return;
+    const r=cur.el.getBoundingClientRect(),cx=r.left+r.width/2;
+    const others=[...layer.querySelectorAll('.hc')].filter(x=>x!==cur.el).map(x=>{const q=x.getBoundingClientRect();return{id:+x.dataset.card,c:q.left+q.width/2}});
+    const idx=others.filter(o=>o.c<cx).length;
+    const order=others.sort((a,b)=>a.c-b.c).map(o=>o.id);order.splice(idx,0,cur.id);
+    handOrder[me.i]=order;
+    if(sortMode){sortMode='';try{localStorage.setItem('dt-sort','')}catch(x){}}
+    cur.el.classList.remove('dragging');
+    setTimeout(render,0);
+  };
+  layer.addEventListener('pointerup',end);layer.addEventListener('pointercancel',end);
+})();
+
 
 function floatAt(text,cls){
   const g=geom(),d=document.createElement('div');d.className='float '+cls;d.textContent=text;
@@ -1363,12 +1458,13 @@ function handStrip(){
 function sheet(html,bind,opts={}){
   const inGame=!!G&&!opts.plain;
   return new Promise(res=>{
-    const top=inGame?`<div class="sh-top"><span class="small">${opts.label||'Your decision'}</span><span class="shbtns">${G.hist&&G.hist.length?`<button class="grab" data-histb aria-label="Hand history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>`:''}<button class="grab" data-hide aria-label="Hide this to see the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>See table</button></span></div>${opts.noHand?'':handStrip()}`:'';
+    const top=inGame?`<div class="sh-top"><span class="small">${opts.label||'Your decision'}</span><span class="shbtns">${G.opts&&G.opts.abilities?`<button class="grab" data-codexb aria-label="Ability codex"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>Abilities</button>`:''}${G.hist&&G.hist.length?`<button class="grab" data-histb aria-label="Hand history"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>`:''}<button class="grab" data-hide aria-label="Hide this to see the table"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>See table</button></span></div>${opts.noHand?'':handStrip()}`:'';
     sheetWrap.innerHTML=`<div class="scrim"><div class="sheet" role="dialog" aria-modal="true">${top}${html}</div></div>`;
     const scrim=sheetWrap.querySelector('.scrim'),el=sheetWrap.querySelector('.sheet');
     const done=v=>{sheetWrap.innerHTML='';res(v)};
     el.addEventListener('click',e=>{
       if(e.target.closest('[data-histb]')){e.stopPropagation();openHistory();return}
+      if(e.target.closest('[data-codexb]')){e.stopPropagation();openCodex();return}
       if(!e.target.closest('[data-hide]'))return;
       e.stopPropagation();scrim.classList.add('col');
       const b=document.createElement('button');b.className='reopen';b.textContent='Back to your decision';
@@ -1548,6 +1644,60 @@ for(const m of ['trophyRaise','trophyCall','trophyReraise','trophyMatch','bet','
   UI[m]=async(g,...a)=>{const p=g.actor||g.players.find(x=>x.you);if(g.online&&Net.role==='host'&&p&&p.remote)return remoteAsk(p,m,a);await ensureViewer(p);try{return await f(g,...a)}finally{if(G&&G.multi){G.revealed=false;render()}}};
 }
 for(const m of ['trickResult','tiebreak','summary','gameOver']){const f=UI[m];RAW[m]=f;UI[m]=(g,...a)=>g.online&&Net.role==='host'?hostShow(m,a,()=>f(g,...a)):f(g,...a)}
+// ---------- ability info + codex ----------
+function abMeta(n){const a=AB[n];return`${tl[a.t]}${a.t!=='passive'?` · ${n==='Cave-In'?'1 coal less than the ability it stops':costTxt(a)} · ${a.cd?`cooldown ${a.cd} round${a.cd>1?'s':''}`:'takes the stopped ability\'s cooldown'}`:''}`}
+function holders(n){
+  if(!G||!G.opts.abilities)return'';
+  const hs=G.players.filter(p=>p.abil&&p.abil.includes(n));
+  if(!hs.length)return'';
+  return hs.map(p=>{const r=abLeft(p,n);return`<b>${esc(G.nm(p))}</b> <span class="small">${AB[n].t==='passive'?'always on':r?`ready in ${r} round${r>1?'s':''}`:'ready'}</span>`}).join(' · ');
+}
+function modal(html,bind,label){
+  const el=document.createElement('div');el.className='fixbox abm';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',label);
+  el.innerHTML=`<div class="fx">${html}</div>`;stage.appendChild(el);
+  const prev=document.activeElement;
+  const close=()=>{el.remove();if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true})};
+  el.addEventListener('click',e=>{if(e.target===el||e.target.closest('[data-x]'))close()});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  if(bind)bind(el,close);
+  const f=el.querySelector('[data-x]');if(f)f.focus({preventScroll:true});
+  return el;
+}
+function openAbInfo(n,p){
+  const a=AB[n];if(!a)return;
+  document.querySelectorAll('.abm').forEach(x=>x.remove());
+  const r=p?abLeft(p,n):0;
+  modal(`<div class="abh"><span class="abmed">${a.code}</span><div><h2>${esc(n)}</h2><div class="small">${abMeta(n)}</div></div></div>
+    <p style="margin:0">${a.d}</p>
+    ${p?`<p class="small" style="margin:0">${esc(G.nm(p))} ${G.nm(p)==='You'?'have':'has'} it · ${a.t==='passive'?'always on':r?`ready in ${r} round${r>1?'s':''}`:'ready to use'}</p>`:''}
+    <div class="row"><button class="btn" data-cx>All abilities</button><button class="btn pri" data-x>Close</button></div>`,
+  (el,close)=>el.querySelector('[data-cx]').onclick=()=>{close();openCodex(n)},n);
+}
+function openCodex(focus){
+  if(document.querySelector('.codex'))return;
+  let mode=G&&G.opts.abilities&&G.players.some(p=>p.abil&&p.abil.length)?'game':'all';
+  const el=document.createElement('div');el.className='learn hist codex';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Ability codex');
+  stage.appendChild(el);
+  const prev=document.activeElement;
+  const close=()=>{el.remove();if(prev&&prev.isConnected&&prev.focus)prev.focus({preventScroll:true})};
+  const draw=()=>{
+    const inGame=new Set(G?G.players.flatMap(p=>p.abil||[]):[]);
+    const list=Object.keys(AB).filter(n=>mode==='all'||inGame.has(n));
+    const byT=['turn','any','after','pre','inst','passive'];
+    list.sort((a,b)=>byT.indexOf(AB[a].t)-byT.indexOf(AB[b].t)||a.localeCompare(b));
+    el.innerHTML=`<div class="lwrap"><div class="lhead"><button class="lback" data-x aria-label="Close codex">✕</button><h2>Ability codex</h2></div>
+      <div class="row seg" role="tablist"><button class="btn ${mode==='game'?'on':''}" data-m="game" role="tab" aria-selected="${mode==='game'}" ${inGame.size?'':'disabled'}>In this game · ${inGame.size}</button><button class="btn ${mode==='all'?'on':''}" data-m="all" role="tab" aria-selected="${mode==='all'}">All · ${Object.keys(AB).length}</button></div>
+      <p class="small" style="margin:0">Timing: <b>On your turn</b> tap the medallion · <b>Any time</b> on your turn or right after a trick · <b>After you play</b>, <b>Before trick 1</b> and <b>Instant</b> pop up when they apply · <b>Passive</b> is always on.</p>
+      <div class="cxl">${list.map(n=>{const a=AB[n],h=holders(n);return`<div class="cxi" id="cx-${a.code}"><span class="abmed">${a.code}</span><div><b>${esc(n)}</b><div class="small">${abMeta(n)}</div><p>${a.d}</p>${h?`<div class="cxh">${h}</div>`:''}</div></div>`}).join('')}</div>
+      <div class="row"><button class="btn pri" data-x>Back</button></div></div>`;
+  };
+  draw();
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)close();if(b.dataset.m&&!b.disabled){mode=b.dataset.m;draw()}});
+  el.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  if(focus&&AB[focus]){if(mode==='game'&&!G.players.some(p=>(p.abil||[]).includes(focus))){mode='all';draw()}const t=el.querySelector('#cx-'+AB[focus].code);if(t){t.classList.add('hl');t.scrollIntoView({block:'center'})}}
+  el.querySelector('[data-x]').focus({preventScroll:true});
+}
+
 function openStakes(){
   if(!G||sheetWrap.innerHTML)return;
   const inRound=G.active||[];
@@ -1640,13 +1790,14 @@ function openMenu(){
     <div class="row"><button class="btn ${speed===1?'on':''}" data-sp="1">Normal speed</button><button class="btn ${speed!==1?'on':''}" data-sp="0.45">Fast bots</button></div>
     ${on?`<p class="small">This game: ${on}</p>`:''}
     ${rulesHTML()}${abilityRef()}
-    <div class="row"><button class="btn" data-learn>Learn to play</button></div>
+    <div class="row"><button class="btn" data-learn>Learn to play</button><button class="btn" data-codex>Ability codex</button></div>
     <div class="row"><button class="btn" data-new>New game</button><button class="btn pri" data-c>Back to table</button></div>`,
     (el,done)=>el.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.th){document.documentElement.dataset.theme=b.dataset.th;try{localStorage.setItem('dt-theme',b.dataset.th)}catch(x){}el.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b));render()}
       if(b.dataset.sp){speed=+b.dataset.sp;try{localStorage.setItem('dt-speed',speed)}catch(x){}el.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))}
       if('new' in b.dataset){done();location.reload()}
+      if('codex' in b.dataset){done();openCodex();return}
       if('learn' in b.dataset){done();openLearn(()=>{try{localStorage.setItem('dt-practice','1')}catch(x){}location.reload()})}
       if('c' in b.dataset)done();
     }),{plain:true});
